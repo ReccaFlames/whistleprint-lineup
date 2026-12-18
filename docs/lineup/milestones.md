@@ -10,9 +10,9 @@ Replace the starter screen with a responsive Whistleprint editor, a 4-3-3 pitch 
 
 ## 2 · Change shape
 
-Add the other two presets, free dragging, drop-to-swap, keyboard movement, reset and one-step undo after a formation change. Use the [formation map](technical-design.md#formation-map).
+Offer the six requested presets: 4-2-3-1, 4-3-3, 4-4-2, 3-5-2, 3-4-2-1 and 3-4-3. Add free dragging, drop-to-swap, keyboard movement, reset and one-step undo after a formation change. Use the [formation map](technical-design.md#formation-map).
 
-**Review** — Move a winger towards the touchline and attempt to drag a second player on top of them. Test a valid swap, a cancelled drag and a rejected label overlap. Verify that the goalkeeper shirt follows the keeper slot. Switch through all three shapes, including a partial XI. Preserve every player and test Undo. Resizing the viewport must preserve relative positions.
+**Review** — Move a winger towards the touchline and attempt to drag a second player on top of them. Test a valid swap, a cancelled drag, keyboard nudging and a rejected label overlap. Verify that the goalkeeper shirt follows the keeper slot. Switch through all six shapes, including a partial XI. Preserve every player, reset adjusted positions and test Undo. Resizing the viewport must preserve relative positions.
 
 ## 3 · Restore the draft
 

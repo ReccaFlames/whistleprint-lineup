@@ -24,21 +24,21 @@ Validate a restored draft before displaying it. Reject non-finite coordinates, u
 
 ## Formation map
 
-Each cell gives a football role followed by the proposed centre of the shirt-and-label group in **percent of pitch width and height**, measured from the top left. Persist relative positions, independent of screen pixels. Each row represents the same slot across all three presets. Slot keys have no connection to shirt numbers.
+Each cell gives a football role followed by the proposed centre of the shirt-and-label group in **percent of pitch width and height**, measured from the top left. Persist relative positions, independent of screen pixels. Each row represents the same slot across all six presets. Slot keys have no connection to shirt numbers.
 
-| Stable slot | 4-3-3 | 4-4-2 | 4-2-3-1 |
-| --- | --- | --- | --- |
-| Keeper | GK (50, 88) | GK (50, 88) | GK (50, 88) |
-| Left back | LB (14, 67) | LB (14, 67) | LB (14, 67) |
-| Left centre back | LCB (38, 67) | LCB (38, 67) | LCB (38, 67) |
-| Right centre back | RCB (62, 67) | RCB (62, 67) | RCB (62, 67) |
-| Right back | RB (86, 67) | RB (86, 67) | RB (86, 67) |
-| Midfield A | LCM (18, 42) | LCM (38, 42) | LDM (34, 48) |
-| Midfield B | CM (50, 42) | RCM (62, 42) | RDM (66, 48) |
-| Support | RCM (82, 42) | RS (65, 17) | CAM (50, 29) |
-| Left wide | LW (18, 17) | LM (14, 42) | LAM (18, 29) |
-| Forward | ST (50, 17) | LS (35, 17) | ST (50, 11) |
-| Right wide | RW (82, 17) | RM (86, 42) | RAM (82, 29) |
+| Stable slot | 4-3-3 | 4-4-2 | 4-2-3-1 | 3-5-2 | 3-4-2-1 | 3-4-3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Keeper | GK (50, 88) | GK (50, 88) | GK (50, 88) | GK (50, 88) | GK (50, 88) | GK (50, 88) |
+| Left back | LB (14, 67) | LB (14, 67) | LB (14, 67) | LCB (25, 67) | LCB (25, 67) | LCB (25, 67) |
+| Left centre back | LCB (38, 67) | LCB (38, 67) | LCB (38, 67) | CB (50, 67) | CB (50, 67) | CB (50, 67) |
+| Right centre back | RCB (62, 67) | RCB (62, 67) | RCB (62, 67) | RCB (75, 67) | RCB (75, 67) | RCB (75, 67) |
+| Right back | RB (86, 67) | RB (86, 67) | RB (86, 67) | LWB (12, 42) | LWB (14, 42) | LWB (14, 42) |
+| Midfield A | LCM (18, 42) | LCM (38, 42) | LDM (34, 48) | LCM (31, 42) | LCM (38, 42) | LCM (38, 42) |
+| Midfield B | CM (50, 42) | RCM (62, 42) | RDM (66, 48) | CM (50, 42) | RCM (62, 42) | RCM (62, 42) |
+| Support | RCM (82, 42) | RS (65, 17) | CAM (50, 29) | RCM (69, 42) | RWB (86, 42) | RWB (86, 42) |
+| Left wide | LW (18, 17) | LM (14, 42) | LAM (18, 29) | RWB (88, 42) | LAM (34, 29) | LW (18, 17) |
+| Forward | ST (50, 17) | LS (35, 17) | ST (50, 11) | LS (38, 17) | ST (50, 11) | ST (50, 17) |
+| Right wide | RW (82, 17) | RM (86, 42) | RAM (82, 29) | RS (62, 17) | RAM (66, 29) | RW (82, 17) |
 
 When switching formation, reuse the assignment for every stable slot. For example, Rossi at RCM in the reference 4-3-3 becomes RS in 4-4-2 and CAM in 4-2-3-1. Undo restores the previous formation and all manually adjusted positions. Use the preset's row order for keyboard traversal even after a drag.
 
