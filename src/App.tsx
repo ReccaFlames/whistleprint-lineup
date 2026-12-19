@@ -317,7 +317,9 @@ function App() {
       <header className="app-header">
         <picture className="brand-logo">
           <source media="(max-width: 359px)" srcSet={compactMark} />
-          <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />
+          {lineupStyle === 'professional' && (
+            <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />
+          )}
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
         <div className="style-preference-control">
