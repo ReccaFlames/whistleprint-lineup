@@ -11,6 +11,8 @@
 .app-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   min-height: 98px;
   border-bottom: 1px solid var(--rule);
 }
@@ -25,6 +27,45 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+.download-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 10px 16px;
+  color: #12221c;
+  background: var(--accent);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.download-button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.download-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  -webkit-mask: url("./assets/icons/download.svg") center / contain no-repeat;
+  mask: url("./assets/icons/download.svg") center / contain no-repeat;
+}
+
+.export-status {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.export-status.is-error {
+  color: var(--accent-text);
 }
 
 .workspace {
@@ -318,6 +359,16 @@
   border-color: var(--accent);
 }
 
+.new-lineup-dialog-actions .download-before-clear {
+  color: var(--ink);
+  background: transparent;
+}
+
+.new-lineup-dialog-actions button:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
 .editor-placeholder {
   margin: 31px 0 0;
   padding-top: 22px;
@@ -593,10 +644,18 @@
 
   .app-header {
     min-height: 74px;
+    gap: 12px;
   }
 
   .brand-logo {
-    width: min(178px, 55vw);
+    width: min(158px, 42vw);
+  }
+
+  .download-button {
+    flex: 0 0 auto;
+    gap: 7px;
+    padding-inline: 12px;
+    white-space: nowrap;
   }
 
   .workspace {

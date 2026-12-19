@@ -1,0 +1,440 @@
+import fullLogo from '../assets/brand/whistleprint-logo.svg'
+import interFont from '../assets/brand/inter-variable.woff2'
+import keeperShirt from '../assets/lineup/shirt-keeper.svg'
+import outfieldShirt from '../assets/lineup/shirt.svg'
+import {
+  getSlotPosition,
+  isLineupAdjusted,
+  SLOT_IDS,
+  type Lineup,
+  type SlotId,
+} from './model'
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
+const CANVAS_WIDTH = 1080
+const CANVAS_HEIGHT = 1350
+const PITCH_X = 60
+const PITCH_Y = 96
+const PITCH_WIDTH = 960
+const PITCH_HEIGHT = 1200
+const FOOTER_TOP = PITCH_Y + PITCH_HEIGHT
+const FOOTER_HEIGHT = CANVAS_HEIGHT - FOOTER_TOP
+const BADGE_IMAGE_SELECTOR = 'image.player-badge'
+const INLINE_STYLE_PROPERTIES = [
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-opacity',
+  'stroke-width',
+  'opacity',
+  'font-family',
+  'font-size',
+  'font-style',
+  'font-weight',
+  'text-anchor',
+  'dominant-baseline',
+  'pointer-events',
+] as const
+
+export type PngExportResult = {
+  blob: Blob
+  omittedBadgeCount: number
+}
+
+export async function createLineupPng(
+  lineup: Lineup,
+  pitchElement: SVGSVGElement,
+): Promise<PngExportResult> {
+  const pitchClone = preparePitchClone(lineup, pitchElement)
+  await Promise.all([
+    document.fonts.load('800 60px Inter'),
+    document.fonts.load('700 29px Inter'),
+  ])
+  await document.fonts.ready
+
+  const canvas = document.createElement('canvas')
+  canvas.width = CANVAS_WIDTH
+  canvas.height = CANVAS_HEIGHT
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Canvas is unavailable.')
+
+  const assetCache = new Map<string, Promise<string>>()
+  const fontData = await getDataUrl(interFont, assetCache)
+  const logoData = await getDataUrl(fullLogo, assetCache)
+  const cloneHost = document.createElement('div')
+  cloneHost.setAttribute(
+    'style',
+    'position:fixed;left:-10000px;top:0;width:400px;height:500px;visibility:hidden;pointer-events:none',
+  )
+  cloneHost.append(pitchClone)
+  document.body.append(cloneHost)
+
+  let omittedBadgeCount: number
+  try {
+    inlineSvgStyles(pitchClone)
+    omittedBadgeCount = await inlinePitchImages(pitchClone, assetCache)
+  } finally {
+    cloneHost.remove()
+  }
+
+  const exportSvg = createExportSvg(
+    lineup,
+    pitchClone,
+    logoData,
+    fontData,
+    context,
+  )
+  const svgBlob = new Blob([new XMLSerializer().serializeToString(exportSvg)], {
+    type: 'image/svg+xml;charset=utf-8',
+  })
+  const svgUrl = URL.createObjectURL(svgBlob)
+
+  try {
+    const image = await loadImage(svgUrl)
+    context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+    const blob = await canvasToBlob(canvas)
+    return { blob, omittedBadgeCount }
+  } finally {
+    URL.revokeObjectURL(svgUrl)
+  }
+}
+
+export async function downloadLineupPng(
+  lineup: Lineup,
+  pitchElement: SVGSVGElement,
+): Promise<number> {
+  const { blob, omittedBadgeCount } = await createLineupPng(
+    lineup,
+    pitchElement,
+  )
+  const downloadUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = downloadUrl
+  link.download = `${getDownloadName(lineup.title)}.png`
+  link.style.display = 'none'
+  document.body.append(link)
+
+  try {
+    link.click()
+  } finally {
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+  }
+
+  return omittedBadgeCount
+}
+
+function preparePitchClone(
+  lineup: Lineup,
+  pitchElement: SVGSVGElement,
+): SVGSVGElement {
+  const pitch = pitchElement.cloneNode(true) as SVGSVGElement
+  pitch.classList.remove('is-dragging')
+  pitch.removeAttribute('role')
+  pitch.removeAttribute('aria-label')
+  pitch.querySelector('desc')?.remove()
+
+  for (const marker of pitch.querySelectorAll<SVGGElement>('.pitch-marker')) {
+    const slotId = marker.getAttribute('data-slot-id')
+    if (!isSlotId(slotId) || !lineup.players[slotId]) {
+      marker.remove()
+      continue
+    }
+
+    marker.classList.remove('is-selected', 'is-source', 'is-drop-target')
+    for (const attribute of ['role', 'aria-label', 'aria-pressed', 'tabindex']) {
+      marker.removeAttribute(attribute)
+    }
+    marker.querySelector('.marker-focus')?.remove()
+    const position = getSlotPosition(lineup, slotId)
+    marker.setAttribute(
+      'transform',
+      `translate(${position.x * 4} ${position.y * 5})`,
+    )
+    marker
+      .querySelector<SVGImageElement>('image:not(.player-badge)')
+      ?.setAttribute('href', slotId === 'gk' ? keeperShirt : outfieldShirt)
+  }
+
+  return pitch
+}
+
+function inlineSvgStyles(pitch: SVGSVGElement) {
+  const elements = [pitch, ...pitch.querySelectorAll<SVGElement>('*')]
+  for (const element of elements) {
+    const computed = getComputedStyle(element)
+    const style = INLINE_STYLE_PROPERTIES.map((property) => {
+      const value = computed.getPropertyValue(property)
+      return value ? `${property}:${value}` : ''
+    })
+      .filter(Boolean)
+      .join(';')
+
+    if (style) element.setAttribute('style', style)
+  }
+}
+
+async function inlinePitchImages(
+  pitch: SVGSVGElement,
+  assetCache: Map<string, Promise<string>>,
+) {
+  let omittedBadgeCount = 0
+
+  for (const image of pitch.querySelectorAll<SVGImageElement>('image[href]')) {
+    const href = image.getAttribute('href')
+    if (!href || href.startsWith('data:')) continue
+
+    try {
+      image.setAttribute('href', await getDataUrl(href, assetCache))
+    } catch (error) {
+      if (!image.matches(BADGE_IMAGE_SELECTOR)) throw error
+      image.remove()
+      omittedBadgeCount += 1
+    }
+  }
+
+  return omittedBadgeCount
+}
+
+function createExportSvg(
+  lineup: Lineup,
+  pitch: SVGSVGElement,
+  logoData: string,
+  fontData: string,
+  context: CanvasRenderingContext2D,
+) {
+  const svg = createSvgElement('svg')
+  svg.setAttribute('width', String(CANVAS_WIDTH))
+  svg.setAttribute('height', String(CANVAS_HEIGHT))
+  svg.setAttribute('viewBox', `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`)
+
+  const style = createSvgElement('style')
+  style.textContent = `
+    @font-face {
+      font-family: "Inter";
+      font-style: normal;
+      font-weight: 100 900;
+      src: url("${fontData}") format("woff2");
+    }
+  `
+  svg.append(style)
+
+  const background = createSvgElement('rect')
+  setSvgAttributes(background, {
+    width: CANVAS_WIDTH,
+    height: CANVAS_HEIGHT,
+    fill: '#f6f1e7',
+  })
+  svg.append(background)
+
+  const adjusted = isLineupAdjusted(lineup)
+  const formationFontSize = 48
+  context.font = `800 ${formationFontSize}px Inter`
+  const formationWidth = context.measureText(lineup.formation).width
+  const formationStart = CANVAS_WIDTH - 60 - formationWidth
+  const titleMaxWidth = adjusted
+    ? CANVAS_WIDTH - 120
+    : formationStart - 60 - 48
+  const title = fitTitle(context, lineup.title.trim() || 'My XI', titleMaxWidth)
+  const titleText = createSvgElement('text')
+  setSvgAttributes(titleText, {
+    x: 60,
+    y: 68,
+    fill: '#12221c',
+    'font-family': 'Inter',
+    'font-size': title.fontSize,
+    'font-weight': 800,
+    'letter-spacing': '-2px',
+  })
+  titleText.textContent = title.text
+  svg.append(titleText)
+
+  if (!adjusted) {
+    const formationDot = createSvgElement('circle')
+    setSvgAttributes(formationDot, {
+      cx: formationStart - 24,
+      cy: 51,
+      r: 10,
+      fill: '#ff5c35',
+    })
+    svg.append(formationDot)
+
+    const formationText = createSvgElement('text')
+    setSvgAttributes(formationText, {
+      x: CANVAS_WIDTH - 60,
+      y: 68,
+      fill: '#12221c',
+      'font-family': 'Inter',
+      'font-size': formationFontSize,
+      'font-weight': 800,
+      'letter-spacing': '-1px',
+      'text-anchor': 'end',
+    })
+    formationText.textContent = lineup.formation
+    svg.append(formationText)
+  }
+
+  const defs = createSvgElement('defs')
+  const clip = createSvgElement('clipPath')
+  clip.setAttribute('id', 'pitch-clip')
+  clip.setAttribute('clipPathUnits', 'userSpaceOnUse')
+  const clipRect = createSvgElement('rect')
+  setSvgAttributes(clipRect, {
+    x: PITCH_X,
+    y: PITCH_Y,
+    width: PITCH_WIDTH,
+    height: PITCH_HEIGHT,
+    rx: 12,
+  })
+  clip.append(clipRect)
+  defs.append(clip)
+  svg.append(defs)
+
+  pitch.setAttribute('x', String(PITCH_X))
+  pitch.setAttribute('y', String(PITCH_Y))
+  pitch.setAttribute('width', String(PITCH_WIDTH))
+  pitch.setAttribute('height', String(PITCH_HEIGHT))
+  pitch.setAttribute('preserveAspectRatio', 'none')
+  const clippedPitch = createSvgElement('g')
+  clippedPitch.setAttribute('clip-path', 'url(#pitch-clip)')
+  clippedPitch.append(pitch)
+  svg.append(clippedPitch)
+
+  const logoHeight = (186 * 109) / 512
+  const logo = createSvgElement('image')
+  setSvgAttributes(logo, {
+    href: logoData,
+    x: (CANVAS_WIDTH - 186) / 2,
+    y: FOOTER_TOP + (FOOTER_HEIGHT - logoHeight) / 2,
+    width: 186,
+    height: logoHeight,
+    preserveAspectRatio: 'xMidYMid meet',
+  })
+  svg.append(logo)
+
+  return svg
+}
+
+function fitTitle(
+  context: CanvasRenderingContext2D,
+  title: string,
+  maxWidth: number,
+) {
+  let fontSize = 60
+  while (fontSize > 40) {
+    context.font = `800 ${fontSize}px Inter`
+    if (measureTitle(context, title) <= maxWidth) {
+      return { text: title, fontSize }
+    }
+    fontSize -= 2
+  }
+
+  context.font = `800 ${fontSize}px Inter`
+  const characters = Array.from(title)
+  while (
+    characters.length > 0 &&
+    measureTitle(context, `${characters.join('')}…`) > maxWidth
+  ) {
+    characters.pop()
+  }
+  return { text: `${characters.join('')}…`, fontSize }
+}
+
+function measureTitle(context: CanvasRenderingContext2D, title: string) {
+  return (
+    context.measureText(title).width -
+    Math.max(0, Array.from(title).length - 1) * 2
+  )
+}
+
+function getDownloadName(title: string) {
+  const safeTitle = Array.from(title.trim(), (character) =>
+    (character.codePointAt(0) ?? 0) < 0x20 || '\\/:*?"<>|'.includes(character)
+      ? ' '
+      : character,
+  )
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return safeTitle || 'My XI'
+}
+
+async function getDataUrl(
+  source: string,
+  cache: Map<string, Promise<string>>,
+): Promise<string> {
+  if (source.startsWith('data:')) return source
+
+  let dataUrlPromise = cache.get(source)
+  if (!dataUrlPromise) {
+    dataUrlPromise = (async () => {
+      const response = await fetch(source)
+      if (!response.ok) {
+        throw new Error(`Asset request failed with status ${response.status}.`)
+      }
+      return blobToDataUrl(await response.blob())
+    })()
+    cache.set(source, dataUrlPromise)
+  }
+  return dataUrlPromise
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.addEventListener('load', () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Could not read an export asset.'))
+    })
+    reader.addEventListener('error', () => {
+      reject(reader.error ?? new Error('Could not read an export asset.'))
+    })
+    reader.readAsDataURL(blob)
+  })
+}
+
+function loadImage(source: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.addEventListener('load', () => resolve(image), { once: true })
+    image.addEventListener(
+      'error',
+      () => reject(new Error('Could not render the PNG artwork.')),
+      { once: true },
+    )
+    image.src = source
+  })
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('Could not encode the PNG artwork.'))
+    }, 'image/png')
+  })
+}
+
+function createSvgElement<K extends keyof SVGElementTagNameMap>(
+  tagName: K,
+): SVGElementTagNameMap[K] {
+  return document.createElementNS(SVG_NAMESPACE, tagName)
+}
+
+function setSvgAttributes(
+  element: SVGElement,
+  attributes: Record<string, number | string>,
+) {
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, String(value))
+  }
+}
+
+function isSlotId(value: string | null): value is SlotId {
+  return value !== null && SLOT_IDS.some((slotId) => slotId === value)
+}

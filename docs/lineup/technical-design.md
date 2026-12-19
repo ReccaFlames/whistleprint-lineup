@@ -52,7 +52,7 @@ Follow the [asset guide](brand-guide.md). Keep the site CSS and the complete des
 
 Use locally packaged SVG flags from [flag-icons](https://flagicons.lipis.dev/), retaining its MIT licence notice. Include England, Wales and Scotland as distinct football choices. Start club search with clearly labelled fictional samples. When publishable artwork is available, a small local catalogue can match the slug, name and aliases from [Whistleprint teams](https://football.whistleprint.dev/docs#/Competitions/list_teams). The editor never needs a live lookup.
 
-Use one layout and one set of text-fitting rules for the screen and export. Render the clean view without focus or drag hints. Resolve badge images to self-contained assets and wait for fonts before drawing to the fixed-size canvas. Avoid embedding editor HTML in the SVG. Generate a PNG blob, trigger a download and release temporary object URLs. Omit a failed image so a single badge cannot block the download.
+Use one layout and one set of text-fitting rules for the screen and export. Clone the pitch SVG, remove vacancies and interaction states, restore the normal shirt colours and use the persisted positions. Inline its computed styles and local image assets, and wait for Inter before rasterizing the 1080 × 1350 composition. Avoid embedding editor HTML in the SVG. Generate a PNG blob, trigger a download and release temporary object URLs. Omit a failed badge so one image cannot block the download; report failures for required artwork.
 
 ## Homelab target
 

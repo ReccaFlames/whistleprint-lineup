@@ -33,6 +33,7 @@ type PitchProps = {
 
 export type PitchHandle = {
   focusSlot: (slotId: SlotId) => void
+  getSvgElement: () => SVGSVGElement | null
 }
 
 type DragState = {
@@ -87,6 +88,9 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
     () => ({
       focusSlot(slotId) {
         markerRefs.current.get(slotId)?.focus()
+      },
+      getSvgElement() {
+        return svgRef.current
       },
     }),
     [],
@@ -320,6 +324,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         return (
           <g
             key={slot.id}
+            data-slot-id={slot.id}
             ref={(node) => {
               if (node) markerRefs.current.set(slot.id, node)
               else markerRefs.current.delete(slot.id)
