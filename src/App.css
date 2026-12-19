@@ -247,6 +247,69 @@
   opacity: 0.65;
 }
 
+.draft-status {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.draft-status.is-error {
+  color: var(--accent-text);
+}
+
+.new-lineup-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  box-shadow: 0 18px 56px rgb(0 0 0 / 28%);
+}
+
+.new-lineup-dialog::backdrop {
+  background: rgb(0 0 0 / 58%);
+}
+
+.new-lineup-dialog h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.new-lineup-dialog p {
+  margin: 12px 0 22px;
+  color: var(--muted);
+}
+
+.new-lineup-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.new-lineup-dialog-actions button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.cancel-new-lineup {
+  color: var(--ink);
+  background: transparent;
+}
+
+.new-lineup-dialog-actions .confirm-new-lineup {
+  color: #12221c;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
 .editor-placeholder {
   margin: 31px 0 0;
   padding-top: 22px;

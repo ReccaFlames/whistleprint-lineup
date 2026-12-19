@@ -22,18 +22,30 @@ import {
   swapPlayers,
   updatePlayerNumber,
   type FormationUndo,
+  type Lineup,
   type PitchPosition,
   type SlotId,
 } from './lineup/model'
+import {
+  loadDraft,
+  saveDraft,
+  type DraftStatus,
+} from './lineup/storage'
 
 function App() {
-  const [lineup, setLineup] = useState(createEmptyLineup)
+  const [initialDraft] = useState(loadDraft)
+  const [lineup, setLineup] = useState(initialDraft.lineup)
+  const [draftStatus, setDraftStatus] = useState(initialDraft.status)
   const [selectedSlotId, setSelectedSlotId] = useState<SlotId | null>(null)
   const [formationUndo, setFormationUndo] = useState<FormationUndo | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [isMobile, setIsMobile] = useState(false)
+  const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const pitchRef = useRef<PitchHandle>(null)
+  const newLineupButtonRef = useRef<HTMLButtonElement>(null)
+  const newLineupDialogRef = useRef<HTMLDialogElement>(null)
   const selectionToRestore = useRef<SlotId | null>(null)
+  const lineupRef = useRef(initialDraft.lineup)
   const formationSlots = getFormationSlots(lineup.formation)
   const selectedSlot = formationSlots.find((slot) => slot.id === selectedSlotId)
   const selectedPlayer = selectedSlotId ? lineup.players[selectedSlotId] : undefined
@@ -66,10 +78,31 @@ function App() {
     selectionToRestore.current = null
   }, [selectedSlotId])
 
+  useEffect(() => {
+    const dialog = newLineupDialogRef.current
+    if (!dialog) return
+
+    if (showNewLineupDialog && !dialog.open) {
+      dialog.showModal()
+    } else if (!showNewLineupDialog && dialog.open) {
+      dialog.close()
+    }
+  }, [showNewLineupDialog])
+
   function closeEditor() {
     if (!selectedSlotId) return
     selectionToRestore.current = selectedSlotId
     setSelectedSlotId(null)
+  }
+
+  function commitLineup(update: (current: Lineup) => Lineup) {
+    const current = lineupRef.current
+    const next = update(current)
+    if (next === current) return
+
+    lineupRef.current = next
+    setLineup(next)
+    setDraftStatus(saveDraft(next) ? 'saved' : 'unavailable')
   }
 
   function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -100,14 +133,14 @@ function App() {
   }
 
   function handleNameChange(slotId: SlotId, name: string, number: string) {
-    const newPlayerId = lineup.players[slotId]?.id ?? crypto.randomUUID()
-    setLineup((current) =>
+    const newPlayerId = lineupRef.current.players[slotId]?.id ?? crypto.randomUUID()
+    commitLineup((current) =>
       assignPlayer(current, slotId, name, number, newPlayerId),
     )
   }
 
   function handleNumberChange(slotId: SlotId, number: string) {
-    setLineup((current) => updatePlayerNumber(current, slotId, number))
+    commitLineup((current) => updatePlayerNumber(current, slotId, number))
   }
 
   function handleNextPosition() {
@@ -121,7 +154,7 @@ function App() {
   }
 
   function handleClearPlayer(slotId: SlotId) {
-    setLineup((current) => clearPlayer(current, slotId))
+    commitLineup((current) => clearPlayer(current, slotId))
   }
 
   function handleFormationChange(value: string) {
@@ -131,12 +164,12 @@ function App() {
       formation: lineup.formation,
       positions: { ...lineup.positions },
     })
-    setLineup((current) => changeFormation(current, value))
+    commitLineup((current) => changeFormation(current, value))
   }
 
   function handleUndoFormation() {
     if (!formationUndo) return
-    setLineup((current) => restoreFormation(current, formationUndo))
+    commitLineup((current) => restoreFormation(current, formationUndo))
     setFormationUndo(null)
   }
 
@@ -151,12 +184,36 @@ function App() {
         ? `${sourcePlayer.name} and ${targetPlayer.name} swapped positions.`
         : `${sourcePlayer.name} moved to ${targetSlot?.name ?? 'the selected position'}.`,
     )
-    setLineup((current) => swapPlayers(current, sourceSlotId, targetSlotId))
+    commitLineup((current) => swapPlayers(current, sourceSlotId, targetSlotId))
     setSelectedSlotId(targetSlotId)
   }
 
   function handleMoveSlot(slotId: SlotId, position: PitchPosition) {
-    setLineup((current) => moveSlot(current, slotId, position))
+    commitLineup((current) => moveSlot(current, slotId, position))
+  }
+
+  function handleNewLineup() {
+    const hasContent =
+      Boolean(lineup.title.trim()) ||
+      lineup.formation !== '4-3-3' ||
+      Object.keys(lineup.players).length > 0 ||
+      Object.keys(lineup.positions).length > 0
+
+    if (hasContent) {
+      setShowNewLineupDialog(true)
+      return
+    }
+
+    startNewLineup()
+  }
+
+  function startNewLineup() {
+    commitLineup(() => createEmptyLineup())
+    setSelectedSlotId(null)
+    setFormationUndo(null)
+    setAnnouncement('')
+    selectionToRestore.current = null
+    setShowNewLineupDialog(false)
   }
 
   return (
@@ -206,7 +263,7 @@ function App() {
                   value={lineup.title}
                   onChange={(event) => {
                     const title = event.currentTarget.value
-                    setLineup((current) => ({
+                    commitLineup((current) => ({
                       ...current,
                       title,
                     }))
@@ -233,9 +290,7 @@ function App() {
             <div className="formation-actions">
               <button
                 type="button"
-                onClick={() =>
-                  setLineup((current) => resetPositions(current))
-                }
+                onClick={() => commitLineup((current) => resetPositions(current))}
                 disabled={!adjusted}
               >
                 Reset positions
@@ -247,7 +302,30 @@ function App() {
               >
                 Undo formation
               </button>
+              <button
+                ref={newLineupButtonRef}
+                type="button"
+                className="new-lineup-button"
+                onClick={handleNewLineup}
+              >
+                New lineup
+              </button>
             </div>
+            <p
+              className={`draft-status${draftStatus === 'unavailable' || draftStatus === 'recovery-error' ? ' is-error' : ''}`}
+              role={
+                draftStatus === 'unavailable' || draftStatus === 'recovery-error'
+                  ? 'alert'
+                  : 'status'
+              }
+              aria-live={
+                draftStatus === 'unavailable' || draftStatus === 'recovery-error'
+                  ? 'assertive'
+                  : 'polite'
+              }
+            >
+              {getDraftStatusMessage(draftStatus)}
+            </p>
           </section>
 
           <p className="visually-hidden" aria-live="polite">
@@ -294,8 +372,57 @@ function App() {
           </section>
         </aside>
       </main>
+      <dialog
+        ref={newLineupDialogRef}
+        className="new-lineup-dialog"
+        aria-labelledby="new-lineup-dialog-title"
+        aria-describedby="new-lineup-dialog-description"
+        onClose={() => newLineupButtonRef.current?.focus()}
+        onCancel={(event) => {
+          event.preventDefault()
+          setShowNewLineupDialog(false)
+        }}
+      >
+        <h2 id="new-lineup-dialog-title">Start a new lineup?</h2>
+        <p id="new-lineup-dialog-description">
+          This will clear your current lineup from this tab and replace any
+          draft saved on this device.
+        </p>
+        <div className="new-lineup-dialog-actions">
+          <button
+            type="button"
+            className="cancel-new-lineup"
+            autoFocus
+            onClick={() => setShowNewLineupDialog(false)}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="confirm-new-lineup"
+            onClick={startNewLineup}
+          >
+            New lineup
+          </button>
+        </div>
+      </dialog>
     </div>
   )
+}
+
+function getDraftStatusMessage(status: DraftStatus) {
+  switch (status) {
+    case 'not-saved':
+      return 'No saved draft on this device yet.'
+    case 'restored':
+      return 'Draft restored from this device.'
+    case 'saved':
+      return 'Saved on this device.'
+    case 'unavailable':
+      return 'Draft unavailable. Your changes are only available in this tab.'
+    case 'recovery-error':
+      return "The saved draft couldn't be opened. Your previous data is unchanged."
+  }
 }
 
 export default App

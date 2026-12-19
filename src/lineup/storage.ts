@@ -1,0 +1,172 @@
+import {
+  SLOT_IDS,
+  createEmptyLineup,
+  isFormationId,
+  isPositionAllowed,
+  type Lineup,
+  type PitchPosition,
+  type Player,
+  type SlotId,
+} from './model'
+
+const STORAGE_KEY = 'whistleprint.lineup.v1'
+const DRAFT_VERSION = 1
+
+export type DraftStatus =
+  | 'not-saved'
+  | 'restored'
+  | 'saved'
+  | 'unavailable'
+  | 'recovery-error'
+
+export type DraftLoadResult = {
+  lineup: Lineup
+  status: DraftStatus
+}
+
+export function loadDraft(): DraftLoadResult {
+  let serialized: string | null
+  try {
+    serialized = window.localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return { lineup: createEmptyLineup(), status: 'unavailable' }
+  }
+
+  if (serialized === null) {
+    return { lineup: createEmptyLineup(), status: 'not-saved' }
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(serialized)
+  } catch {
+    return { lineup: createEmptyLineup(), status: 'recovery-error' }
+  }
+
+  const lineup = parseDraft(parsed)
+  return lineup
+    ? { lineup, status: 'restored' }
+    : { lineup: createEmptyLineup(), status: 'recovery-error' }
+}
+
+export function saveDraft(lineup: Lineup): boolean {
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: DRAFT_VERSION, lineup }),
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
+function parseDraft(value: unknown): Lineup | null {
+  if (
+    !isRecord(value) ||
+    !hasOnlyKeys(value, ['version', 'lineup']) ||
+    value.version !== DRAFT_VERSION ||
+    !isRecord(value.lineup) ||
+    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions']) ||
+    typeof value.lineup.title !== 'string' ||
+    typeof value.lineup.formation !== 'string' ||
+    !isFormationId(value.lineup.formation)
+  ) {
+    return null
+  }
+
+  const players = parsePlayers(value.lineup.players)
+  const positions = parsePositions(value.lineup.positions)
+  if (!players || !positions) return null
+
+  const lineup: Lineup = {
+    title: value.lineup.title,
+    formation: value.lineup.formation,
+    players,
+    positions,
+  }
+
+  for (const slotId of SLOT_IDS) {
+    const position = positions[slotId]
+    if (position && !isPositionAllowed(lineup, slotId, position)) return null
+  }
+
+  return lineup
+}
+
+function parsePlayers(value: unknown): Partial<Record<SlotId, Player>> | null {
+  if (!isRecord(value)) return null
+
+  const players: Partial<Record<SlotId, Player>> = {}
+  const playerIds = new Set<string>()
+
+  for (const [slotId, playerValue] of Object.entries(value)) {
+    if (
+      !isSlotId(slotId) ||
+      !isRecord(playerValue) ||
+      !hasOnlyKeys(playerValue, ['id', 'name', 'number']) ||
+      typeof playerValue.id !== 'string' ||
+      playerValue.id.length === 0 ||
+      typeof playerValue.name !== 'string' ||
+      playerValue.name.trim() !== playerValue.name ||
+      playerValue.name.length === 0 ||
+      (playerValue.number !== undefined &&
+        (typeof playerValue.number !== 'string' ||
+          !/^\d{1,2}$/.test(playerValue.number))) ||
+      playerIds.has(playerValue.id)
+    ) {
+      return null
+    }
+
+    playerIds.add(playerValue.id)
+    players[slotId] = {
+      id: playerValue.id,
+      name: playerValue.name,
+      ...(playerValue.number === undefined
+        ? {}
+        : { number: playerValue.number }),
+    }
+  }
+
+  return players
+}
+
+function parsePositions(
+  value: unknown,
+): Partial<Record<SlotId, PitchPosition>> | null {
+  if (!isRecord(value)) return null
+
+  const positions: Partial<Record<SlotId, PitchPosition>> = {}
+  for (const [slotId, positionValue] of Object.entries(value)) {
+    if (
+      !isSlotId(slotId) ||
+      !isRecord(positionValue) ||
+      !hasOnlyKeys(positionValue, ['x', 'y']) ||
+      typeof positionValue.x !== 'number' ||
+      !Number.isFinite(positionValue.x) ||
+      typeof positionValue.y !== 'number' ||
+      !Number.isFinite(positionValue.y)
+    ) {
+      return null
+    }
+
+    positions[slotId] = { x: positionValue.x, y: positionValue.y }
+  }
+
+  return positions
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasOnlyKeys(
+  value: Record<string, unknown>,
+  allowedKeys: string[],
+): boolean {
+  return Object.keys(value).every((key) => allowedKeys.includes(key))
+}
+
+function isSlotId(value: string): value is SlotId {
+  return SLOT_IDS.some((slotId) => slotId === value)
+}

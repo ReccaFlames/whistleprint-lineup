@@ -24,7 +24,7 @@ Apply valid edits as they happen. If an existing player's name is cleared while 
 | Change formation | Apply the [slot mapping](technical-design.md#formation-map) and reset custom positions. Preserve all assignments, even with a partial XI. Offer a single **Undo** until the next lineup change. |
 | Reset positions | Restore this preset's coordinates. Keep the current assignments, title and badges. |
 | Clear player | Vacate one slot at its current position. |
-| New lineup | If there is content, offer a download and request confirmation before replacing the draft. Cancel keeps the current lineup. |
+| New lineup | If there is content, request confirmation before replacing the draft. Offer a PNG download before clearing once export is available. Cancel keeps the current lineup. |
 
 Show **Adjusted** beside the preset when positions differ from the preset. Swapping two players without moving the slots leaves the shape unchanged. Reset removes the adjusted indicator.
 
@@ -37,6 +37,6 @@ Show **Adjusted** beside the preset when positions differ from the preset. Swapp
 
 ## Save and download
 
-Persist one draft in the same browser and origin. Save valid field edits and completed moves. Refreshing should recover the last valid edit. Do not save an in-progress drag. Show **Saved on this device** only after a successful write. If storage is unavailable, keep the in-memory session usable and show **Draft unavailable. Download to keep a copy.**
+Persist one draft in the same browser and origin. Save valid field edits and completed moves. Refreshing should recover the last valid edit. Do not save an in-progress drag. Show **Saved on this device** only after a successful write. If storage is unavailable, keep the in-memory session usable and show **Draft unavailable. Your changes are only available in this tab.** Once PNG export is available, offer a download as a backup.
 
 Enable **Download PNG** once the lineup has at least one named player. Hide vacancies, the selection treatment, action buttons and guidance in the downloaded graphic. A failed download should preserve the editor state and offer a retry. The exported PNG is a picture and cannot restore a draft.
