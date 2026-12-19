@@ -5,6 +5,11 @@ import darkLogo from './assets/brand/whistleprint-logo-dark.svg'
 import compactMark from './assets/brand/whistleprint-mark.svg'
 import { Pitch, type PitchHandle } from './lineup/Pitch'
 import { PlayerEditor } from './lineup/PlayerEditor'
+import {
+  loadClubCatalog,
+  type BadgeCatalogEntry,
+  type ClubCatalogStatus,
+} from './lineup/badges'
 import { downloadLineupPng } from './lineup/pngExport'
 import {
   FORMATION_OPTIONS,
@@ -51,6 +56,11 @@ function App() {
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [exportStatus, setExportStatus] = useState<ExportStatus | null>(null)
+  const [clubCatalog, setClubCatalog] = useState<
+    readonly BadgeCatalogEntry[]
+  >([])
+  const [clubCatalogStatus, setClubCatalogStatus] =
+    useState<ClubCatalogStatus>('loading')
   const pitchRef = useRef<PitchHandle>(null)
   const newLineupButtonRef = useRef<HTMLButtonElement>(null)
   const newLineupDialogRef = useRef<HTMLDialogElement>(null)
@@ -80,6 +90,26 @@ function App() {
     updateViewport()
     mediaQuery.addEventListener('change', updateViewport)
     return () => mediaQuery.removeEventListener('change', updateViewport)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    void loadClubCatalog()
+      .then((catalog) => {
+        if (!active) return
+        setClubCatalog(catalog)
+        setClubCatalogStatus('ready')
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        console.error('Club catalogue could not be loaded.', error)
+        setClubCatalogStatus('unavailable')
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   useEffect(() => {
@@ -297,6 +327,7 @@ function App() {
           <Pitch
             ref={pitchRef}
             lineup={lineup}
+            clubCatalog={clubCatalog}
             selectedSlotId={selectedSlotId}
             onSelectSlot={setSelectedSlotId}
             onMoveSlot={handleMoveSlot}
@@ -417,6 +448,8 @@ function App() {
                   key={selectedSlotId}
                   slot={selectedSlot}
                   player={selectedPlayer}
+                  clubCatalog={clubCatalog}
+                  clubCatalogStatus={clubCatalogStatus}
                   swapOptions={swapOptions}
                   complete={complete}
                   mobile={isMobile}

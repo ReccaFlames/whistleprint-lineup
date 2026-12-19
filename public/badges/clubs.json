@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "competition": "Premier League",
+  "season": "2026/27",
+  "clubs": [
+    {
+      "id": "arsenal",
+      "name": "Arsenal",
+      "aliases": [
+        "Arsenal FC",
+        "AFC",
+        "Gunners"
+      ],
+      "src": "badges/clubs/arsenal.svg"
+    },
+    {
+      "id": "aston-villa",
+      "name": "Aston Villa",
+      "aliases": [
+        "Aston Villa FC",
+        "AVFC",
+        "Villa",
+        "Villans"
+      ],
+      "src": "badges/clubs/aston-villa.svg"
+    },
+    {
+      "id": "afc-bournemouth",
+      "name": "AFC Bournemouth",
+      "aliases": [
+        "Bournemouth",
+        "AFCB",
+        "Cherries"
+      ],
+      "src": "badges/clubs/afc-bournemouth.svg"
+    },
+    {
+      "id": "brentford",
+      "name": "Brentford",
+      "aliases": [
+        "Brentford FC",
+        "BFC",
+        "Bees"
+      ],
+      "src": "badges/clubs/brentford.svg"
+    },
+    {
+      "id": "brighton-and-hove-albion",
+      "name": "Brighton & Hove Albion",
+      "aliases": [
+        "Brighton",
+        "Brighton and Hove Albion",
+        "BHA",
+        "BHAFC",
+        "Seagulls"
+      ],
+      "src": "badges/clubs/brighton-and-hove-albion.svg"
+    },
+    {
+      "id": "chelsea",
+      "name": "Chelsea",
+      "aliases": [
+        "Chelsea FC",
+        "CFC",
+        "Blues"
+      ],
+      "src": "badges/clubs/chelsea.svg"
+    },
+    {
+      "id": "coventry-city",
+      "name": "Coventry City",
+      "aliases": [
+        "Coventry",
+        "CCFC",
+        "Sky Blues"
+      ],
+      "src": "badges/clubs/coventry-city.svg"
+    },
+    {
+      "id": "crystal-palace",
+      "name": "Crystal Palace",
+      "aliases": [
+        "Crystal Palace FC",
+        "Palace",
+        "CPFC",
+        "Eagles"
+      ],
+      "src": "badges/clubs/crystal-palace.svg"
+    },
+    {
+      "id": "everton",
+      "name": "Everton",
+      "aliases": [
+        "Everton FC",
+        "EFC",
+        "Toffees"
+      ],
+      "src": "badges/clubs/everton.svg"
+    },
+    {
+      "id": "fulham",
+      "name": "Fulham",
+      "aliases": [
+        "Fulham FC",
+        "FFC",
+        "Cottagers"
+      ],
+      "src": "badges/clubs/fulham.svg"
+    },
+    {
+      "id": "hull-city",
+      "name": "Hull City",
+      "aliases": [
+        "Hull City AFC",
+        "Hull",
+        "HCAFC",
+        "Tigers"
+      ],
+      "src": "badges/clubs/hull-city.svg"
+    },
+    {
+      "id": "ipswich-town",
+      "name": "Ipswich Town",
+      "aliases": [
+        "Ipswich",
+        "ITFC",
+        "Tractor Boys"
+      ],
+      "src": "badges/clubs/ipswich-town.svg"
+    },
+    {
+      "id": "leeds-united",
+      "name": "Leeds United",
+      "aliases": [
+        "Leeds",
+        "LUFC",
+        "Whites"
+      ],
+      "src": "badges/clubs/leeds-united.svg"
+    },
+    {
+      "id": "liverpool",
+      "name": "Liverpool",
+      "aliases": [
+        "Liverpool FC",
+        "LFC",
+        "Reds"
+      ],
+      "src": "badges/clubs/liverpool.svg"
+    },
+    {
+      "id": "manchester-city",
+      "name": "Manchester City",
+      "aliases": [
+        "Man City",
+        "ManCity",
+        "Manchester City FC",
+        "MCFC",
+        "City",
+        "Cityzens"
+      ],
+      "src": "badges/clubs/manchester-city.svg"
+    },
+    {
+      "id": "manchester-united",
+      "name": "Manchester United",
+      "aliases": [
+        "Man United",
+        "Man Utd",
+        "ManU",
+        "Manchester Utd",
+        "Manchester United FC",
+        "MUFC",
+        "Red Devils"
+      ],
+      "src": "badges/clubs/manchester-united.svg"
+    },
+    {
+      "id": "newcastle-united",
+      "name": "Newcastle United",
+      "aliases": [
+        "Newcastle",
+        "Newcastle Utd",
+        "NUFC",
+        "Magpies",
+        "Toon"
+      ],
+      "src": "badges/clubs/newcastle-united.svg"
+    },
+    {
+      "id": "nottingham-forest",
+      "name": "Nottingham Forest",
+      "aliases": [
+        "Nottm Forest",
+        "Nott’m Forest",
+        "Nott'm Forest",
+        "Forest",
+        "NFFC"
+      ],
+      "src": "badges/clubs/nottingham-forest.svg"
+    },
+    {
+      "id": "sunderland",
+      "name": "Sunderland",
+      "aliases": [
+        "Sunderland AFC",
+        "SAFC",
+        "Black Cats"
+      ],
+      "src": "badges/clubs/sunderland.svg"
+    },
+    {
+      "id": "tottenham-hotspur",
+      "name": "Tottenham Hotspur",
+      "aliases": [
+        "Tottenham",
+        "Spurs",
+        "THFC",
+        "Lilywhites"
+      ],
+      "src": "badges/clubs/tottenham-hotspur.svg"
+    }
+  ]
+}

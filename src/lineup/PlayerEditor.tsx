@@ -1,5 +1,10 @@
 import { useState, type ChangeEvent } from 'react'
-import { BADGE_CATALOG, findBadge } from './badges'
+import {
+  findBadge,
+  getBadgeSearchResults,
+  type BadgeCatalogEntry,
+  type ClubCatalogStatus,
+} from './badges'
 import type {
   BadgeCategory,
   BadgeReference,
@@ -16,6 +21,8 @@ type SwapOption = {
 type PlayerEditorProps = {
   slot: SlotDefinition
   player: Player | undefined
+  clubCatalog: readonly BadgeCatalogEntry[]
+  clubCatalogStatus: ClubCatalogStatus
   swapOptions: SwapOption[]
   complete: boolean
   mobile: boolean
@@ -31,6 +38,8 @@ type PlayerEditorProps = {
 export function PlayerEditor({
   slot,
   player,
+  clubCatalog,
+  clubCatalogStatus,
   swapOptions,
   complete,
   mobile,
@@ -49,14 +58,11 @@ export function PlayerEditor({
     BadgeCategory | 'none'
   >(player?.badge?.category ?? 'none')
   const [badgeSearch, setBadgeSearch] = useState('')
-  const selectedBadge = findBadge(player?.badge)
-  const normalizedSearch = normalizeSearch(badgeSearch)
+  const selectedBadge = findBadge(player?.badge, clubCatalog)
   const badgeResults =
     badgeCategory === 'none'
       ? []
-      : BADGE_CATALOG[badgeCategory].filter((badge) =>
-          normalizeSearch(badge.name).includes(normalizedSearch),
-        )
+      : getBadgeSearchResults(badgeCategory, badgeSearch, clubCatalog)
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.currentTarget.value
@@ -186,20 +192,36 @@ export function PlayerEditor({
                 value={badgeSearch}
                 onChange={(event) => setBadgeSearch(event.currentTarget.value)}
               />
-              {badgeCategory === 'club' && (
-                <p className="badge-catalog-note">Fictional sample clubs.</p>
-              )}
-              {player.badge && !selectedBadge && (
-                <p className="badge-unavailable" role="status">
-                  This saved badge is unavailable. Choose another or None.
+              {badgeCategory === 'club' && clubCatalogStatus === 'loading' && (
+                <p className="badge-empty-results" role="status">
+                  Loading club catalogue…
                 </p>
               )}
+              {badgeCategory === 'club' &&
+                clubCatalogStatus === 'unavailable' && (
+                  <p className="badge-unavailable" role="alert">
+                    Club catalogue unavailable. Reload the page to retry; player
+                    names and flags remain available.
+                  </p>
+                )}
+              {player.badge &&
+                !selectedBadge &&
+                clubCatalogStatus === 'ready' && (
+                  <p className="badge-unavailable" role="status">
+                    This saved badge is unavailable. Choose another or None.
+                  </p>
+                )}
               <div
                 className="badge-results"
                 role="group"
                 aria-label={`${badgeCategory === 'flag' ? 'Flag' : 'Club'} results`}
+                aria-busy={
+                  badgeCategory === 'club' &&
+                  clubCatalogStatus === 'loading'
+                }
               >
-                {badgeResults.length > 0 ? (
+                {badgeCategory === 'club' &&
+                clubCatalogStatus !== 'ready' ? null : badgeResults.length > 0 ? (
                   badgeResults.map((badge) => (
                     <button
                       key={badge.id}
@@ -272,12 +294,4 @@ export function PlayerEditor({
       </div>
     </>
   )
-}
-
-function normalizeSearch(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase()
-    .trim()
 }

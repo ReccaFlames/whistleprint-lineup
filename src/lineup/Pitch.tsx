@@ -10,7 +10,7 @@ import grassTexture from '../assets/lineup/pitch.png'
 import outfieldShirt from '../assets/lineup/shirt.svg'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
 import selectedShirt from '../assets/lineup/shirt-selected.svg'
-import { findBadge } from './badges'
+import { findBadge, type BadgeCatalogEntry } from './badges'
 import {
   clampPitchPosition,
   getFormationSlots,
@@ -25,6 +25,7 @@ import {
 
 type PitchProps = {
   lineup: Lineup
+  clubCatalog: readonly BadgeCatalogEntry[]
   selectedSlotId: SlotId | null
   onSelectSlot: (slotId: SlotId) => void
   onMoveSlot: (slotId: SlotId, position: PitchPosition) => void
@@ -54,6 +55,9 @@ type DragView = {
   targetSlotId: SlotId | null
 }
 
+const BADGE_SIZE = 16
+const BADGE_TEXT_OFFSET = 19
+
 function displayName(name: string, hasBadge: boolean) {
   const characters = Array.from(name)
   if (hasBadge) {
@@ -74,7 +78,14 @@ function displayName(name: string, hasBadge: boolean) {
 }
 
 export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
-  { lineup, selectedSlotId, onSelectSlot, onMoveSlot, onSwapSlots },
+  {
+    lineup,
+    clubCatalog,
+    selectedSlotId,
+    onSelectSlot,
+    onMoveSlot,
+    onSwapSlots,
+  },
   ref,
 ) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -82,6 +93,9 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   const dragRef = useRef<DragState | null>(null)
   const suppressClickRef = useRef(false)
   const [dragView, setDragView] = useState<DragView | null>(null)
+  const [failedBadgeIds, setFailedBadgeIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
 
   useImperativeHandle(
     ref,
@@ -301,7 +315,14 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const selected = selectedSlotId === slot.id
         const dragging = dragView?.sourceSlotId === slot.id
         const dropTarget = dragView?.targetSlotId === slot.id
-        const badge = findBadge(player?.badge)
+        const badgeReference = findBadge(player?.badge, clubCatalog)
+        const badgeKey = badgeReference
+          ? `${badgeReference.category}:${badgeReference.id}`
+          : ''
+        const badge =
+          badgeReference && !failedBadgeIds.has(badgeKey)
+            ? badgeReference
+            : undefined
         const position = dragging
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
@@ -315,11 +336,16 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           : null
         const badgeTextX =
           badge && fittedName
-            ? -(13 + Array.from(fittedName.text).length * fittedName.fontSize * 0.56) /
+            ? -(
+                BADGE_TEXT_OFFSET +
+                Array.from(fittedName.text).length *
+                  fittedName.fontSize *
+                  0.56
+              ) /
                 2 +
-              13
+              BADGE_TEXT_OFFSET
             : 0
-        const badgeImageX = badge ? badgeTextX - 13 : -34
+        const badgeImageX = badge ? badgeTextX - BADGE_TEXT_OFFSET : -34
 
         return (
           <g
@@ -334,7 +360,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             role="button"
             aria-label={
               player
-                ? `${slot.name}: ${player.name}${player.number ? `, number ${player.number}` : ''}${badge ? `, ${badge.name} badge` : ''}`
+                ? `${slot.name}: ${player.name}${player.number ? `, number ${player.number}` : ''}${badgeReference ? `, ${badgeReference.name} badge` : ''}`
                 : `${slot.name}: vacant`
             }
             aria-pressed={selected}
@@ -380,11 +406,16 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                     className="player-badge"
                     href={badge.image}
                     x={badgeImageX}
-                    y="18"
-                    width="10"
-                    height="10"
+                    y="16"
+                    width={BADGE_SIZE}
+                    height={BADGE_SIZE}
                     preserveAspectRatio="xMidYMid meet"
                     aria-hidden="true"
+                    onError={() => {
+                      setFailedBadgeIds((current) =>
+                        new Set(current).add(badgeKey),
+                      )
+                    }}
                   />
                 )}
                 <text

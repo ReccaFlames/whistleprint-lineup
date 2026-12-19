@@ -190,7 +190,14 @@ async function inlinePitchImages(
     if (!href || href.startsWith('data:')) continue
 
     try {
-      image.setAttribute('href', await getDataUrl(href, assetCache))
+      image.setAttribute(
+        'href',
+        await getDataUrl(
+          href,
+          assetCache,
+          image.matches(BADGE_IMAGE_SELECTOR) ? 'image/svg+xml' : undefined,
+        ),
+      )
     } catch (error) {
       if (!image.matches(BADGE_IMAGE_SELECTOR)) throw error
       image.remove()
@@ -367,6 +374,7 @@ function getDownloadName(title: string) {
 async function getDataUrl(
   source: string,
   cache: Map<string, Promise<string>>,
+  expectedContentType?: string,
 ): Promise<string> {
   if (source.startsWith('data:')) return source
 
@@ -377,7 +385,15 @@ async function getDataUrl(
       if (!response.ok) {
         throw new Error(`Asset request failed with status ${response.status}.`)
       }
-      return blobToDataUrl(await response.blob())
+      const blob = await response.blob()
+      if (
+        expectedContentType &&
+        blob.type.split(';', 1)[0].trim().toLowerCase() !==
+          expectedContentType
+      ) {
+        throw new Error('Badge asset is not an SVG.')
+      }
+      return blobToDataUrl(blob)
     })()
     cache.set(source, dataUrlPromise)
   }
