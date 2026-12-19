@@ -20,7 +20,9 @@ import {
   resetPositions,
   restoreFormation,
   swapPlayers,
+  updatePlayerBadge,
   updatePlayerNumber,
+  type BadgeReference,
   type FormationUndo,
   type Lineup,
   type PitchPosition,
@@ -141,6 +143,13 @@ function App() {
 
   function handleNumberChange(slotId: SlotId, number: string) {
     commitLineup((current) => updatePlayerNumber(current, slotId, number))
+  }
+
+  function handleBadgeChange(
+    slotId: SlotId,
+    badge: BadgeReference | undefined,
+  ) {
+    commitLineup((current) => updatePlayerBadge(current, slotId, badge))
   }
 
   function handleNextPosition() {
@@ -359,6 +368,9 @@ function App() {
                   }
                   onNumberChange={(number) =>
                     handleNumberChange(selectedSlotId, number)
+                  }
+                  onBadgeChange={(badge) =>
+                    handleBadgeChange(selectedSlotId, badge)
                   }
                   onSwap={(targetSlotId) =>
                     handleSwapSlots(selectedSlotId, targetSlotId)

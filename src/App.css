@@ -167,6 +167,14 @@
   pointer-events: none;
 }
 
+.player-name.has-badge {
+  text-anchor: start;
+}
+
+.player-badge {
+  pointer-events: none;
+}
+
 .editor-sidebar {
   min-width: 0;
 }
@@ -375,6 +383,123 @@
 .player-fields .field input {
   min-height: 52px;
   font-size: 18px;
+}
+
+.badge-field {
+  margin-top: 16px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.badge-category-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.badge-category-selector button {
+  min-height: 46px;
+  padding: 8px;
+  color: var(--ink);
+  background: transparent;
+  border: 1.5px solid var(--field);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.badge-category-selector button + button {
+  margin-left: -1.5px;
+}
+
+.badge-category-selector button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.badge-category-selector button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.badge-category-selector button.is-active {
+  position: relative;
+  color: var(--page);
+  background: var(--ink);
+}
+
+.badge-picker {
+  margin-top: 10px;
+}
+
+.badge-picker input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--page) 40%, transparent);
+  border: 1.5px solid var(--field);
+  border-radius: 4px;
+}
+
+.badge-picker input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.badge-results {
+  display: grid;
+  max-height: 170px;
+  margin-top: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 4px;
+}
+
+.badge-catalog-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.badge-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.badge-result[aria-pressed="true"] {
+  background: var(--surface);
+}
+
+.badge-result img {
+  width: 24px;
+  height: 20px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.badge-empty-results,
+.badge-unavailable {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.badge-unavailable {
+  color: var(--accent-text);
 }
 
 .swap-field {

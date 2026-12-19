@@ -10,7 +10,7 @@ import {
 } from './model'
 
 const STORAGE_KEY = 'whistleprint.lineup.v1'
-const DRAFT_VERSION = 1
+const DRAFT_VERSION = 2
 
 export type DraftStatus =
   | 'not-saved'
@@ -65,7 +65,7 @@ function parseDraft(value: unknown): Lineup | null {
   if (
     !isRecord(value) ||
     !hasOnlyKeys(value, ['version', 'lineup']) ||
-    value.version !== DRAFT_VERSION ||
+    (value.version !== 1 && value.version !== DRAFT_VERSION) ||
     !isRecord(value.lineup) ||
     !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions']) ||
     typeof value.lineup.title !== 'string' ||
@@ -75,7 +75,7 @@ function parseDraft(value: unknown): Lineup | null {
     return null
   }
 
-  const players = parsePlayers(value.lineup.players)
+  const players = parsePlayers(value.lineup.players, value.version)
   const positions = parsePositions(value.lineup.positions)
   if (!players || !positions) return null
 
@@ -94,7 +94,10 @@ function parseDraft(value: unknown): Lineup | null {
   return lineup
 }
 
-function parsePlayers(value: unknown): Partial<Record<SlotId, Player>> | null {
+function parsePlayers(
+  value: unknown,
+  version: 1 | 2,
+): Partial<Record<SlotId, Player>> | null {
   if (!isRecord(value)) return null
 
   const players: Partial<Record<SlotId, Player>> = {}
@@ -104,7 +107,12 @@ function parsePlayers(value: unknown): Partial<Record<SlotId, Player>> | null {
     if (
       !isSlotId(slotId) ||
       !isRecord(playerValue) ||
-      !hasOnlyKeys(playerValue, ['id', 'name', 'number']) ||
+      !hasOnlyKeys(
+        playerValue,
+        version === 1
+          ? ['id', 'name', 'number']
+          : ['id', 'name', 'number', 'badge'],
+      ) ||
       typeof playerValue.id !== 'string' ||
       playerValue.id.length === 0 ||
       typeof playerValue.name !== 'string' ||
@@ -113,6 +121,8 @@ function parsePlayers(value: unknown): Partial<Record<SlotId, Player>> | null {
       (playerValue.number !== undefined &&
         (typeof playerValue.number !== 'string' ||
           !/^\d{1,2}$/.test(playerValue.number))) ||
+      (playerValue.badge !== undefined &&
+        (version === 1 || !isBadgeReference(playerValue.badge))) ||
       playerIds.has(playerValue.id)
     ) {
       return null
@@ -125,10 +135,23 @@ function parsePlayers(value: unknown): Partial<Record<SlotId, Player>> | null {
       ...(playerValue.number === undefined
         ? {}
         : { number: playerValue.number }),
+      ...(playerValue.badge === undefined
+        ? {}
+        : { badge: playerValue.badge }),
     }
   }
 
   return players
+}
+
+function isBadgeReference(value: unknown): value is Player['badge'] {
+  return (
+    isRecord(value) &&
+    hasOnlyKeys(value, ['category', 'id']) &&
+    (value.category === 'club' || value.category === 'flag') &&
+    typeof value.id === 'string' &&
+    value.id.length > 0
+  )
 }
 
 function parsePositions(

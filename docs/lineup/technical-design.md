@@ -16,7 +16,7 @@ These are responsibilities. Introduce files as each milestone needs them. Keep t
 
 ## Draft and slot identity
 
-Store one draft under a namespaced key such as `whistleprint.lineup.v1`. Its version, lineup title, selected formation, eleven slots and assigned players are sufficient to restore the page. A slot has a stable key, its current relative position and an optional player assignment. A player has an independent identity, display name, optional number and one optional badge reference. A badge reference is a category and catalogue ID. Keep binary images outside the draft.
+Store one draft under the existing `whistleprint.lineup.v1` key. The payload version identifies its schema: version 2 adds an optional player badge, while the loader continues to accept version 1 drafts. A slot has a stable key, its current relative position and an optional player assignment. A player has an independent identity, display name, optional number and one optional badge reference. A badge reference is a category and catalogue ID. Keep binary images outside the draft.
 
 Derive the current role and starting coordinates from the preset. Keep selection, focus, pointer coordinates, open menus and one-step undo outside the saved draft. A player can appear in at most one slot. Two players can have identical names.
 
@@ -50,7 +50,7 @@ Convert pointer positions through the SVG's actual drawing bounds. Include the l
 
 Follow the [asset guide](brand-guide.md). Keep the site CSS and the complete design boards as reference material. Use only the necessary assets in the application. The local Inter file, original SVG logo and generated grass texture are available in the handoff. Keep the logo as geometry in the exported artwork. Wait for the correct Inter weights and ensure font data is available inside the exported SVG. The download always uses the light logo treatment.
 
-Use locally packaged SVG flags such as [flag-icons](https://flagicons.lipis.dev/), retaining the required licence notice. Include England, Wales and Scotland as distinct football choices. Start club search with clearly labelled fictional samples. When publishable artwork is available, a small local catalogue can match the slug, name and aliases from [Whistleprint teams](https://football.whistleprint.dev/docs#/Competitions/list_teams). The editor never needs a live lookup.
+Use locally packaged SVG flags from [flag-icons](https://flagicons.lipis.dev/), retaining its MIT licence notice. Include England, Wales and Scotland as distinct football choices. Start club search with clearly labelled fictional samples. When publishable artwork is available, a small local catalogue can match the slug, name and aliases from [Whistleprint teams](https://football.whistleprint.dev/docs#/Competitions/list_teams). The editor never needs a live lookup.
 
 Use one layout and one set of text-fitting rules for the screen and export. Render the clean view without focus or drag hints. Resolve badge images to self-contained assets and wait for fonts before drawing to the fixed-size canvas. Avoid embedding editor HTML in the SVG. Generate a PNG blob, trigger a download and release temporary object URLs. Omit a failed image so a single badge cannot block the download.
 

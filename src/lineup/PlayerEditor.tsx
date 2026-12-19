@@ -1,5 +1,12 @@
 import { useState, type ChangeEvent } from 'react'
-import type { Player, SlotDefinition, SlotId } from './model'
+import { BADGE_CATALOG, findBadge } from './badges'
+import type {
+  BadgeCategory,
+  BadgeReference,
+  Player,
+  SlotDefinition,
+  SlotId,
+} from './model'
 
 type SwapOption = {
   id: SlotId
@@ -14,6 +21,7 @@ type PlayerEditorProps = {
   mobile: boolean
   onNameChange: (name: string, number: string) => void
   onNumberChange: (number: string) => void
+  onBadgeChange: (badge: BadgeReference | undefined) => void
   onSwap: (targetSlotId: SlotId) => void
   onClear: () => void
   onNext: () => void
@@ -28,6 +36,7 @@ export function PlayerEditor({
   mobile,
   onNameChange,
   onNumberChange,
+  onBadgeChange,
   onSwap,
   onClear,
   onNext,
@@ -36,6 +45,18 @@ export function PlayerEditor({
   const [name, setName] = useState(player?.name ?? '')
   const [number, setNumber] = useState(player?.number ?? '')
   const [swapTargetId, setSwapTargetId] = useState('')
+  const [badgeCategory, setBadgeCategory] = useState<
+    BadgeCategory | 'none'
+  >(player?.badge?.category ?? 'none')
+  const [badgeSearch, setBadgeSearch] = useState('')
+  const selectedBadge = findBadge(player?.badge)
+  const normalizedSearch = normalizeSearch(badgeSearch)
+  const badgeResults =
+    badgeCategory === 'none'
+      ? []
+      : BADGE_CATALOG[badgeCategory].filter((badge) =>
+          normalizeSearch(badge.name).includes(normalizedSearch),
+        )
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.currentTarget.value
@@ -57,6 +78,14 @@ export function PlayerEditor({
     onClear()
     setName('')
     setNumber('')
+    setBadgeCategory('none')
+    setBadgeSearch('')
+  }
+
+  function chooseBadgeCategory(category: BadgeCategory | 'none') {
+    setBadgeCategory(category)
+    setBadgeSearch('')
+    if (category === 'none') onBadgeChange(undefined)
   }
 
   return (
@@ -119,6 +148,91 @@ export function PlayerEditor({
       </div>
 
       {player && (
+        <div className="field badge-field">
+          <span id="badge-label" className="field-label">
+            Badge
+          </span>
+          <div
+            className="badge-category-selector"
+            role="group"
+            aria-labelledby="badge-label"
+          >
+            {(['none', 'club', 'flag'] as const).map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={badgeCategory === category ? 'is-active' : ''}
+                aria-pressed={badgeCategory === category}
+                onClick={() => chooseBadgeCategory(category)}
+              >
+                {category === 'none'
+                  ? 'None'
+                  : category === 'club'
+                    ? 'Club'
+                    : 'Flag'}
+              </button>
+            ))}
+          </div>
+          {badgeCategory !== 'none' && (
+            <div className="badge-picker">
+              <label className="visually-hidden" htmlFor="badge-search">
+                Search {badgeCategory === 'flag' ? 'flags' : 'clubs'}
+              </label>
+              <input
+                id="badge-search"
+                type="search"
+                autoComplete="off"
+                placeholder={`Search ${badgeCategory === 'flag' ? 'flags' : 'clubs'}`}
+                value={badgeSearch}
+                onChange={(event) => setBadgeSearch(event.currentTarget.value)}
+              />
+              {badgeCategory === 'club' && (
+                <p className="badge-catalog-note">Fictional sample clubs.</p>
+              )}
+              {player.badge && !selectedBadge && (
+                <p className="badge-unavailable" role="status">
+                  This saved badge is unavailable. Choose another or None.
+                </p>
+              )}
+              <div
+                className="badge-results"
+                role="group"
+                aria-label={`${badgeCategory === 'flag' ? 'Flag' : 'Club'} results`}
+              >
+                {badgeResults.length > 0 ? (
+                  badgeResults.map((badge) => (
+                    <button
+                      key={badge.id}
+                      type="button"
+                      className="badge-result"
+                      aria-pressed={
+                        player.badge?.category === badge.category &&
+                        player.badge.id === badge.id
+                      }
+                      onClick={() =>
+                        onBadgeChange({
+                          category: badge.category,
+                          id: badge.id,
+                        })
+                      }
+                    >
+                      <img src={badge.image} alt="" aria-hidden="true" />
+                      <span>{badge.name}</span>
+                    </button>
+                  ))
+                ) : (
+                  <p className="badge-empty-results" role="status">
+                    No {badgeCategory === 'flag' ? 'flags' : 'clubs'} match
+                    this search.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {player && (
         <div className="field swap-field">
           <label htmlFor="swap-target">Swap with</label>
           <select
@@ -158,4 +272,12 @@ export function PlayerEditor({
       </div>
     </>
   )
+}
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase()
+    .trim()
 }

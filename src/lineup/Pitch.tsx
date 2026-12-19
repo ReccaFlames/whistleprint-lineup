@@ -10,6 +10,7 @@ import grassTexture from '../assets/lineup/pitch.png'
 import outfieldShirt from '../assets/lineup/shirt.svg'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
 import selectedShirt from '../assets/lineup/shirt-selected.svg'
+import { findBadge } from './badges'
 import {
   clampPitchPosition,
   getFormationSlots,
@@ -52,8 +53,17 @@ type DragView = {
   targetSlotId: SlotId | null
 }
 
-function displayName(name: string) {
+function displayName(name: string, hasBadge: boolean) {
   const characters = Array.from(name)
+  if (hasBadge) {
+    if (characters.length <= 8) return { text: name, fontSize: 10 }
+
+    return {
+      text: `${characters.slice(0, 7).join('')}…`,
+      fontSize: 9,
+    }
+  }
+
   if (characters.length <= 9) return { text: name, fontSize: 12 }
 
   return {
@@ -287,6 +297,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const selected = selectedSlotId === slot.id
         const dragging = dragView?.sourceSlotId === slot.id
         const dropTarget = dragView?.targetSlotId === slot.id
+        const badge = findBadge(player?.badge)
         const position = dragging
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
@@ -295,7 +306,16 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           : slot.id === 'gk'
             ? keeperShirt
             : outfieldShirt
-        const fittedName = player ? displayName(player.name) : null
+        const fittedName = player
+          ? displayName(player.name, Boolean(badge))
+          : null
+        const badgeTextX =
+          badge && fittedName
+            ? -(13 + Array.from(fittedName.text).length * fittedName.fontSize * 0.56) /
+                2 +
+              13
+            : 0
+        const badgeImageX = badge ? badgeTextX - 13 : -34
 
         return (
           <g
@@ -309,7 +329,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             role="button"
             aria-label={
               player
-                ? `${slot.name}: ${player.name}${player.number ? `, number ${player.number}` : ''}`
+                ? `${slot.name}: ${player.name}${player.number ? `, number ${player.number}` : ''}${badge ? `, ${badge.name} badge` : ''}`
                 : `${slot.name}: vacant`
             }
             aria-pressed={selected}
@@ -350,9 +370,21 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   height="22"
                   rx="5"
                 />
+                {badge && (
+                  <image
+                    className="player-badge"
+                    href={badge.image}
+                    x={badgeImageX}
+                    y="18"
+                    width="10"
+                    height="10"
+                    preserveAspectRatio="xMidYMid meet"
+                    aria-hidden="true"
+                  />
+                )}
                 <text
-                  className="player-name"
-                  x="0"
+                  className={`player-name${badge ? ' has-badge' : ''}`}
+                  x={badge ? badgeTextX : '0'}
                   y="28"
                   fontSize={fittedName?.fontSize}
                 >

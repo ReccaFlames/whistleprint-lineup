@@ -145,6 +145,14 @@ export type Player = {
   id: string
   name: string
   number?: string
+  badge?: BadgeReference
+}
+
+export type BadgeCategory = 'club' | 'flag'
+
+export type BadgeReference = {
+  category: BadgeCategory
+  id: string
 }
 
 export type Lineup = {
@@ -209,6 +217,27 @@ export function updatePlayerNumber(
     player.number = number
   } else {
     delete player.number
+  }
+
+  return {
+    ...lineup,
+    players: { ...lineup.players, [slotId]: player },
+  }
+}
+
+export function updatePlayerBadge(
+  lineup: Lineup,
+  slotId: SlotId,
+  badge: BadgeReference | undefined,
+): Lineup {
+  const currentPlayer = lineup.players[slotId]
+  if (!currentPlayer) return lineup
+
+  const player = { ...currentPlayer }
+  if (badge) {
+    player.badge = badge
+  } else {
+    delete player.badge
   }
 
   return {
