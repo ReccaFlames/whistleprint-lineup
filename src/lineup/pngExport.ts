@@ -9,6 +9,8 @@ import {
   type Lineup,
   type SlotId,
 } from './model'
+import { getUniwersumExpression, UNIWER_ASSETS } from './styleAssets'
+import type { LineupStyle } from './stylePreference'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const CANVAS_WIDTH = 1080
@@ -49,23 +51,39 @@ export type PngExportResult = {
 export async function createLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
+  style: LineupStyle,
 ): Promise<PngExportResult> {
-  const pitchClone = preparePitchClone(lineup, pitchElement)
-  await Promise.all([
-    document.fonts.load('800 60px Inter'),
-    document.fonts.load('700 29px Inter'),
-  ])
-  await document.fonts.ready
-
+  const pitchClone = preparePitchClone(lineup, pitchElement, style)
+  const assetCache = new Map<string, Promise<string>>()
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_WIDTH
   canvas.height = CANVAS_HEIGHT
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas is unavailable.')
 
-  const assetCache = new Map<string, Promise<string>>()
-  const fontData = await getDataUrl(interFont, assetCache)
-  const logoData = await getDataUrl(fullLogo, assetCache)
+  const [fontData, logoData, caveatFontData, gridData, underlineData] =
+    await Promise.all([
+      getDataUrl(interFont, assetCache),
+      getDataUrl(fullLogo, assetCache),
+      style === 'uniwersum'
+        ? getDataUrl(UNIWER_ASSETS.caveatFont, assetCache)
+        : Promise.resolve(''),
+      style === 'uniwersum'
+        ? getDataUrl(UNIWER_ASSETS.grid, assetCache)
+        : Promise.resolve(''),
+      style === 'uniwersum'
+        ? getDataUrl(UNIWER_ASSETS.underline, assetCache)
+        : Promise.resolve(''),
+    ])
+  await Promise.all([
+    document.fonts.load('800 60px Inter'),
+    document.fonts.load('700 29px Inter'),
+    ...(style === 'uniwersum'
+      ? [document.fonts.load('700 60px "UniwersumCaveat"')]
+      : []),
+  ])
+  await document.fonts.ready
+
   const cloneHost = document.createElement('div')
   cloneHost.setAttribute(
     'style',
@@ -87,6 +105,10 @@ export async function createLineupPng(
     pitchClone,
     logoData,
     fontData,
+    style,
+    caveatFontData,
+    gridData,
+    underlineData,
     context,
   )
   const svgBlob = new Blob([new XMLSerializer().serializeToString(exportSvg)], {
@@ -107,10 +129,12 @@ export async function createLineupPng(
 export async function downloadLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
+  style: LineupStyle,
 ): Promise<number> {
   const { blob, omittedBadgeCount } = await createLineupPng(
     lineup,
     pitchElement,
+    style,
   )
   const downloadUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -132,6 +156,7 @@ export async function downloadLineupPng(
 function preparePitchClone(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
+  style: LineupStyle,
 ): SVGSVGElement {
   const pitch = pitchElement.cloneNode(true) as SVGSVGElement
   pitch.classList.remove('is-dragging')
@@ -157,11 +182,65 @@ function preparePitchClone(
       `translate(${position.x * 4} ${position.y * 5})`,
     )
     marker
-      .querySelector<SVGImageElement>('image:not(.player-badge)')
-      ?.setAttribute('href', slotId === 'gk' ? keeperShirt : outfieldShirt)
+      .querySelector<SVGImageElement>(
+        style === 'uniwersum'
+          ? '.player-shirt'
+          : 'image:not(.player-badge)',
+      )
+      ?.setAttribute(
+        'href',
+        style === 'uniwersum'
+          ? slotId === 'gk'
+            ? UNIWER_ASSETS.shirts.keeper
+            : getUniwersumExpression(lineup.players[slotId].id)
+          : slotId === 'gk'
+            ? keeperShirt
+            : outfieldShirt,
+      )
+    if (style === 'uniwersum') {
+      marker.querySelector('.selection-rays')?.remove()
+      marker
+        .querySelector<SVGImageElement>('.player-nameplate')
+        ?.setAttribute('href', UNIWER_ASSETS.nameplate)
+    }
   }
 
+  if (style === 'uniwersum') addExportSnail(lineup, pitch)
   return pitch
+}
+
+function addExportSnail(lineup: Lineup, pitch: SVGSVGElement) {
+  const snailBounds = { left: 57, top: 1048, right: 171, bottom: 1162 }
+  const overlapsPlayer = SLOT_IDS.some((slotId) => {
+    if (!lineup.players[slotId]) return false
+    const position = getSlotPosition(lineup, slotId)
+    const centerX = position.x * 9.6
+    const centerY = position.y * 12
+    return (
+      centerX - 90 < snailBounds.right &&
+      centerX + 90 > snailBounds.left &&
+      centerY - 108 < snailBounds.bottom &&
+      centerY + 94 > snailBounds.top
+    )
+  })
+  if (overlapsPlayer) return
+
+  const snail = createSvgElement('image')
+  snail.classList.add('export-snail')
+  setSvgAttributes(snail, {
+    href: UNIWER_ASSETS.snail,
+    x: (snailBounds.left * 400) / 960,
+    y: (snailBounds.top * 500) / 1200,
+    width: (114 * 400) / 960,
+    height: (114 * 500) / 1200,
+    preserveAspectRatio: 'xMidYMid meet',
+    'pointer-events': 'none',
+  })
+  snail.setAttribute('aria-hidden', 'true')
+
+  const firstMarker = pitch.querySelector('.pitch-marker')
+  if (firstMarker) pitch.insertBefore(snail, firstMarker)
+  else pitch.append(snail)
 }
 
 function inlineSvgStyles(pitch: SVGSVGElement) {
@@ -213,6 +292,10 @@ function createExportSvg(
   pitch: SVGSVGElement,
   logoData: string,
   fontData: string,
+  style: LineupStyle,
+  caveatFontData: string,
+  gridData: string,
+  underlineData: string,
   context: CanvasRenderingContext2D,
 ) {
   const svg = createSvgElement('svg')
@@ -220,66 +303,136 @@ function createExportSvg(
   svg.setAttribute('height', String(CANVAS_HEIGHT))
   svg.setAttribute('viewBox', `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`)
 
-  const style = createSvgElement('style')
-  style.textContent = `
+  const styleElement = createSvgElement('style')
+  styleElement.textContent = `
     @font-face {
       font-family: "Inter";
       font-style: normal;
       font-weight: 100 900;
       src: url("${fontData}") format("woff2");
     }
+    ${
+      style === 'uniwersum'
+        ? `@font-face {
+      font-family: "UniwersumCaveat";
+      font-style: normal;
+      font-weight: 700;
+      src: url("${caveatFontData}") format("woff");
+    }`
+        : ''
+    }
   `
-  svg.append(style)
+  svg.append(styleElement)
 
   const background = createSvgElement('rect')
   setSvgAttributes(background, {
     width: CANVAS_WIDTH,
     height: CANVAS_HEIGHT,
-    fill: '#f6f1e7',
+    fill: style === 'uniwersum' ? '#FFFEF7' : '#f6f1e7',
   })
   svg.append(background)
+  if (style === 'uniwersum') {
+    const pattern = createSvgElement('pattern')
+    setSvgAttributes(pattern, {
+      id: 'uniwersum-grid',
+      width: 48,
+      height: 48,
+      patternUnits: 'userSpaceOnUse',
+    })
+    const gridImage = createSvgElement('image')
+    setSvgAttributes(gridImage, {
+      href: gridData,
+      x: 0,
+      y: 0,
+      width: 48,
+      height: 48,
+      preserveAspectRatio: 'none',
+    })
+    pattern.append(gridImage)
+    const patternDefs = createSvgElement('defs')
+    patternDefs.append(pattern)
+    svg.append(patternDefs)
+    const grid = createSvgElement('rect')
+    setSvgAttributes(grid, {
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      fill: 'url(#uniwersum-grid)',
+    })
+    svg.append(grid)
+  }
 
   const adjusted = isLineupAdjusted(lineup)
+  const isUniwersum = style === 'uniwersum'
+  const titleFontFamily = isUniwersum
+    ? '"UniwersumCaveat", Inter, sans-serif'
+    : 'Inter'
+  const titleFontWeight = isUniwersum ? 700 : 800
   const formationFontSize = 48
-  context.font = `800 ${formationFontSize}px Inter`
+  context.font = `${titleFontWeight} ${formationFontSize}px ${titleFontFamily}`
   const formationWidth = context.measureText(lineup.formation).width
   const formationStart = CANVAS_WIDTH - 60 - formationWidth
   const titleMaxWidth = adjusted
     ? CANVAS_WIDTH - 120
     : formationStart - 60 - 48
-  const title = fitTitle(context, lineup.title.trim() || 'My XI', titleMaxWidth)
+  const title = fitTitle(
+    context,
+    lineup.title.trim() || 'My XI',
+    titleMaxWidth,
+    titleFontFamily,
+    titleFontWeight,
+    isUniwersum ? 62 : 60,
+    isUniwersum ? 42 : 40,
+    isUniwersum ? 0 : -2,
+  )
   const titleText = createSvgElement('text')
   setSvgAttributes(titleText, {
     x: 60,
-    y: 68,
-    fill: '#12221c',
-    'font-family': 'Inter',
+    y: isUniwersum ? 66 : 68,
+    fill: isUniwersum ? '#101A50' : '#12221c',
+    'font-family': titleFontFamily,
     'font-size': title.fontSize,
-    'font-weight': 800,
-    'letter-spacing': '-2px',
+    'font-weight': titleFontWeight,
+    'letter-spacing': isUniwersum ? 0 : '-2px',
   })
   titleText.textContent = title.text
   svg.append(titleText)
+  if (isUniwersum) {
+    const titleUnderline = createSvgElement('image')
+    setSvgAttributes(titleUnderline, {
+      href: underlineData,
+      x: 60,
+      y: 76,
+      width: Math.min(
+        270,
+        Math.max(100, context.measureText(title.text).width),
+      ),
+      height: 16,
+      preserveAspectRatio: 'none',
+    })
+    svg.append(titleUnderline)
+  }
 
   if (!adjusted) {
-    const formationDot = createSvgElement('circle')
-    setSvgAttributes(formationDot, {
-      cx: formationStart - 24,
-      cy: 51,
-      r: 10,
-      fill: '#ff5c35',
-    })
-    svg.append(formationDot)
+    if (!isUniwersum) {
+      const formationDot = createSvgElement('circle')
+      setSvgAttributes(formationDot, {
+        cx: formationStart - 24,
+        cy: 51,
+        r: 10,
+        fill: '#ff5c35',
+      })
+      svg.append(formationDot)
+    }
 
     const formationText = createSvgElement('text')
     setSvgAttributes(formationText, {
       x: CANVAS_WIDTH - 60,
-      y: 68,
-      fill: '#12221c',
-      'font-family': 'Inter',
+      y: isUniwersum ? 66 : 68,
+      fill: isUniwersum ? '#101A50' : '#12221c',
+      'font-family': titleFontFamily,
       'font-size': formationFontSize,
-      'font-weight': 800,
-      'letter-spacing': '-1px',
+      'font-weight': titleFontWeight,
+      'letter-spacing': isUniwersum ? 0 : '-1px',
       'text-anchor': 'end',
     })
     formationText.textContent = lineup.formation
@@ -296,7 +449,7 @@ function createExportSvg(
     y: PITCH_Y,
     width: PITCH_WIDTH,
     height: PITCH_HEIGHT,
-    rx: 12,
+    rx: isUniwersum ? 0 : 12,
   })
   clip.append(clipRect)
   defs.append(clip)
@@ -331,31 +484,40 @@ function fitTitle(
   context: CanvasRenderingContext2D,
   title: string,
   maxWidth: number,
+  fontFamily = 'Inter',
+  fontWeight = 800,
+  startingFontSize = 60,
+  minimumFontSize = 40,
+  letterSpacing = -2,
 ) {
-  let fontSize = 60
-  while (fontSize > 40) {
-    context.font = `800 ${fontSize}px Inter`
-    if (measureTitle(context, title) <= maxWidth) {
+  let fontSize = startingFontSize
+  while (fontSize > minimumFontSize) {
+    context.font = `${fontWeight} ${fontSize}px ${fontFamily}`
+    if (measureTitle(context, title, letterSpacing) <= maxWidth) {
       return { text: title, fontSize }
     }
     fontSize -= 2
   }
 
-  context.font = `800 ${fontSize}px Inter`
+  context.font = `${fontWeight} ${fontSize}px ${fontFamily}`
   const characters = Array.from(title)
   while (
     characters.length > 0 &&
-    measureTitle(context, `${characters.join('')}…`) > maxWidth
+    measureTitle(context, `${characters.join('')}…`, letterSpacing) > maxWidth
   ) {
     characters.pop()
   }
   return { text: `${characters.join('')}…`, fontSize }
 }
 
-function measureTitle(context: CanvasRenderingContext2D, title: string) {
+function measureTitle(
+  context: CanvasRenderingContext2D,
+  title: string,
+  letterSpacing: number,
+) {
   return (
     context.measureText(title).width -
-    Math.max(0, Array.from(title).length - 1) * 2
+    Math.max(0, Array.from(title).length - 1) * Math.abs(letterSpacing)
   )
 }
 

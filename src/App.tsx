@@ -39,6 +39,12 @@ import {
   saveDraft,
   type DraftStatus,
 } from './lineup/storage'
+import {
+  loadStylePreference,
+  saveStylePreference,
+  type LineupStyle,
+} from './lineup/stylePreference'
+import { UNIWER_ASSETS } from './lineup/styleAssets'
 
 type ExportStatus = {
   kind: 'success' | 'error'
@@ -56,6 +62,9 @@ function App() {
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [exportStatus, setExportStatus] = useState<ExportStatus | null>(null)
+  const [lineupStyle, setLineupStyle] = useState(loadStylePreference)
+  const [stylePreferenceUnavailable, setStylePreferenceUnavailable] =
+    useState(false)
   const [clubCatalog, setClubCatalog] = useState<
     readonly BadgeCatalogEntry[]
   >([])
@@ -133,6 +142,11 @@ function App() {
     if (!selectedSlotId) return
     selectionToRestore.current = selectedSlotId
     setSelectedSlotId(null)
+  }
+
+  function handleStyleChange(style: LineupStyle) {
+    setLineupStyle(style)
+    setStylePreferenceUnavailable(!saveStylePreference(style))
   }
 
   function commitLineup(update: (current: Lineup) => Lineup) {
@@ -248,7 +262,11 @@ function App() {
       const pitchElement = pitchRef.current?.getSvgElement()
       if (!pitchElement) throw new Error('The pitch is not available.')
 
-      const omittedBadgeCount = await downloadLineupPng(lineup, pitchElement)
+      const omittedBadgeCount = await downloadLineupPng(
+        lineup,
+        pitchElement,
+        lineupStyle,
+      )
       setExportStatus({
         kind: 'success',
         message:
@@ -295,13 +313,77 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-style={lineupStyle}>
       <header className="app-header">
         <picture className="brand-logo">
           <source media="(max-width: 359px)" srcSet={compactMark} />
           <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
+        <div className="style-preference-control">
+          <fieldset className="style-selector">
+            <legend className="visually-hidden">Lineup style</legend>
+            <label
+              className={
+                lineupStyle === 'professional'
+                  ? 'style-option is-active'
+                  : 'style-option'
+              }
+            >
+              <input
+                type="radio"
+                name="lineup-style"
+                value="professional"
+                checked={lineupStyle === 'professional'}
+                onChange={() => handleStyleChange('professional')}
+              />
+              <img
+                src={
+                  lineupStyle === 'professional'
+                    ? UNIWER_ASSETS.icons.check
+                    : UNIWER_ASSETS.icons.pitch
+                }
+                alt=""
+                aria-hidden="true"
+              />
+              <span>Professional</span>
+            </label>
+            <label
+              className={
+                lineupStyle === 'uniwersum'
+                  ? 'style-option is-active'
+                  : 'style-option'
+              }
+            >
+              <input
+                type="radio"
+                name="lineup-style"
+                value="uniwersum"
+                checked={lineupStyle === 'uniwersum'}
+                onChange={() => handleStyleChange('uniwersum')}
+              />
+              <img
+                src={
+                  lineupStyle === 'uniwersum'
+                    ? UNIWER_ASSETS.icons.check
+                    : UNIWER_ASSETS.icons.star
+                }
+                alt=""
+                aria-hidden="true"
+              />
+              <span>Uniwersum</span>
+            </label>
+          </fieldset>
+          {stylePreferenceUnavailable && (
+            <span
+              className="style-preference-warning"
+              role="status"
+              aria-live="polite"
+            >
+              Style changed for this session; it could not be saved.
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className="download-button"
@@ -327,6 +409,7 @@ function App() {
           <Pitch
             ref={pitchRef}
             lineup={lineup}
+            style={lineupStyle}
             clubCatalog={clubCatalog}
             selectedSlotId={selectedSlotId}
             onSelectSlot={setSelectedSlotId}

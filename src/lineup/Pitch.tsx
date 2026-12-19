@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -11,6 +12,8 @@ import outfieldShirt from '../assets/lineup/shirt.svg'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
 import selectedShirt from '../assets/lineup/shirt-selected.svg'
 import { findBadge, type BadgeCatalogEntry } from './badges'
+import { getUniwersumExpression, UNIWER_ASSETS } from './styleAssets'
+import type { LineupStyle } from './stylePreference'
 import {
   clampPitchPosition,
   getFormationSlots,
@@ -25,6 +28,7 @@ import {
 
 type PitchProps = {
   lineup: Lineup
+  style: LineupStyle
   clubCatalog: readonly BadgeCatalogEntry[]
   selectedSlotId: SlotId | null
   onSelectSlot: (slotId: SlotId) => void
@@ -57,6 +61,7 @@ type DragView = {
 
 const BADGE_SIZE = 16
 const BADGE_TEXT_OFFSET = 19
+const UNIWER_SCALE = 400 / 960
 
 function displayName(name: string, hasBadge: boolean) {
   const characters = Array.from(name)
@@ -77,9 +82,86 @@ function displayName(name: string, hasBadge: boolean) {
   }
 }
 
+function getUniwersumLabel(
+  name: string,
+  hasBadge: boolean,
+  fontReady: boolean,
+) {
+  const context = getLabelMeasureContext()
+  const maxPlateWidth = 170
+  const badgeSpace = hasBadge ? 52 : 0
+  const padding = hasBadge ? 14 : 22
+  const maxTextWidth = maxPlateWidth - badgeSpace - padding
+  let fontSize = 40
+  let text = name
+
+  if (context) {
+    context.font = `700 ${fontSize}px ${fontReady ? '"UniwersumCaveat"' : 'Inter'}, sans-serif`
+    while (fontSize > 30 && context.measureText(text).width > maxTextWidth) {
+      fontSize -= 2
+      context.font = `700 ${fontSize}px ${fontReady ? '"UniwersumCaveat"' : 'Inter'}, sans-serif`
+    }
+
+    if (context.measureText(text).width > maxTextWidth) {
+      const graphemes = Array.from(
+        new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name),
+        (part) => part.segment,
+      )
+      while (
+        graphemes.length > 0 &&
+        context.measureText(`${graphemes.join('')}…`).width > maxTextWidth
+      ) {
+        graphemes.pop()
+      }
+      text = `${graphemes.join('')}…`
+    }
+
+    return {
+      text,
+      fontSize,
+      plateWidth: Math.min(
+        maxPlateWidth,
+        Math.max(110, context.measureText(text).width + badgeSpace + padding),
+      ),
+    }
+  }
+
+  const characters = Array.from(name)
+  const maxCharacters = hasBadge ? 8 : 12
+  if (characters.length > maxCharacters) {
+    text = `${characters.slice(0, maxCharacters - 1).join('')}…`
+  }
+  return {
+    text,
+    fontSize: 36,
+    plateWidth: Math.min(
+      maxPlateWidth,
+      Math.max(110, Array.from(text).length * 18 + badgeSpace + padding),
+    ),
+  }
+}
+
+let labelMeasureContext: CanvasRenderingContext2D | null | undefined
+
+function getLabelMeasureContext() {
+  if (labelMeasureContext === undefined) {
+    labelMeasureContext = document.createElement('canvas').getContext('2d')
+  }
+  return labelMeasureContext
+}
+
+function hashPlayerId(id: string) {
+  let hash = 0
+  for (const character of id) {
+    hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+  }
+  return hash
+}
+
 export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   {
     lineup,
+    style,
     clubCatalog,
     selectedSlotId,
     onSelectSlot,
@@ -96,6 +178,26 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   const [failedBadgeIds, setFailedBadgeIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
+  const [uniwersumFontReady, setUniwersumFontReady] = useState(false)
+
+  useEffect(() => {
+    if (style !== 'uniwersum') return
+
+    let active = true
+    void document.fonts
+      .load('700 40px "UniwersumCaveat"')
+      .then(() => {
+        if (active) setUniwersumFontReady(true)
+      })
+      .catch((error: unknown) => {
+        console.error('Uniwersum font could not be loaded.', error)
+        if (active) setUniwersumFontReady(true)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [style])
 
   useImperativeHandle(
     ref,
@@ -279,7 +381,8 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   return (
     <svg
       ref={svgRef}
-      className={`pitch${dragView ? ' is-dragging' : ''}`}
+      className={`pitch pitch--${style}${dragView ? ' is-dragging' : ''}`}
+      data-style={style}
       viewBox="0 0 400 500"
       role="group"
       aria-label={`${lineup.formation} football pitch`}
@@ -288,28 +391,43 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         Drag players to move them. Drop on another position to swap. Focus a
         player and use the arrow keys to nudge; hold Shift for larger steps.
       </desc>
-      <image
-        className="pitch-texture"
-        href={grassTexture}
-        x="0"
-        y="0"
-        width="400"
-        height="500"
-        preserveAspectRatio="none"
-      />
-      <g className="pitch-lines" aria-hidden="true">
-        <rect x="11" y="11" width="378" height="478" />
-        <line x1="11" y1="250" x2="389" y2="250" />
-        <circle cx="200" cy="250" r="54" />
-        <circle className="pitch-centre-dot" cx="200" cy="250" r="2.5" />
-        <rect x="100" y="11" width="200" height="55" />
-        <rect x="145" y="11" width="110" height="25" />
-        <rect x="172" y="3" width="56" height="8" />
-        <rect x="100" y="434" width="200" height="55" />
-        <rect x="145" y="464" width="110" height="25" />
-        <rect x="172" y="489" width="56" height="8" />
-        <path d="M11 25 A14 14 0 0 0 25 11 M375 11 A14 14 0 0 0 389 25 M11 475 A14 14 0 0 1 25 489 M375 489 A14 14 0 0 1 389 475" />
-      </g>
+      {style === 'uniwersum' ? (
+        <image
+          className="uniwersum-pitch-art"
+          href={UNIWER_ASSETS.pitch}
+          x="0"
+          y="0"
+          width="400"
+          height="500"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        />
+      ) : (
+        <>
+          <image
+            className="pitch-texture"
+            href={grassTexture}
+            x="0"
+            y="0"
+            width="400"
+            height="500"
+            preserveAspectRatio="none"
+          />
+          <g className="pitch-lines" aria-hidden="true">
+            <rect x="11" y="11" width="378" height="478" />
+            <line x1="11" y1="250" x2="389" y2="250" />
+            <circle cx="200" cy="250" r="54" />
+            <circle className="pitch-centre-dot" cx="200" cy="250" r="2.5" />
+            <rect x="100" y="11" width="200" height="55" />
+            <rect x="145" y="11" width="110" height="25" />
+            <rect x="172" y="3" width="56" height="8" />
+            <rect x="100" y="434" width="200" height="55" />
+            <rect x="145" y="464" width="110" height="25" />
+            <rect x="172" y="489" width="56" height="8" />
+            <path d="M11 25 A14 14 0 0 0 25 11 M375 11 A14 14 0 0 0 389 25 M11 475 A14 14 0 0 1 25 489 M375 489 A14 14 0 0 1 389 475" />
+          </g>
+        </>
+      )}
       {getFormationSlots(lineup.formation).map((slot) => {
         const player = lineup.players[slot.id]
         const selected = selectedSlotId === slot.id
@@ -331,11 +449,29 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           : slot.id === 'gk'
             ? keeperShirt
             : outfieldShirt
-        const fittedName = player
-          ? displayName(player.name, Boolean(badge))
+        const uniwersumShirt =
+          slot.id === 'gk'
+            ? selected
+              ? UNIWER_ASSETS.shirts.selectedKeeper
+              : UNIWER_ASSETS.shirts.keeper
+            : selected
+              ? UNIWER_ASSETS.shirts.selected
+              : getUniwersumExpression(player?.id ?? slot.id)
+        const fittedName: {
+          text: string
+          fontSize: number
+          plateWidth?: number
+        } | null = player
+          ? style === 'uniwersum'
+            ? getUniwersumLabel(
+                player.name,
+                Boolean(badge),
+                uniwersumFontReady,
+              )
+            : displayName(player.name, Boolean(badge))
           : null
         const badgeTextX =
-          badge && fittedName
+          style === 'professional' && badge && fittedName
             ? -(
                 BADGE_TEXT_OFFSET +
                 Array.from(fittedName.text).length *
@@ -345,7 +481,12 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 2 +
               BADGE_TEXT_OFFSET
             : 0
-        const badgeImageX = badge ? badgeTextX - BADGE_TEXT_OFFSET : -34
+        const badgeImageX =
+          style === 'professional' && badge
+            ? badgeTextX - BADGE_TEXT_OFFSET
+            : -34
+        const uniwersumLabelWidth = fittedName?.plateWidth ?? 170
+        const uniwersumBadgeX = -uniwersumLabelWidth / 2 + 12
 
         return (
           <g
@@ -385,11 +526,112 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             onKeyDown={(event) => handleMarkerKeyDown(event, slot.id)}
           >
             <rect className="marker-focus" x="-39" y="-45" width="78" height="75" rx="8" />
-            {player ? (
+            {player && style === 'uniwersum' ? (
+              <g
+                className="uniwersum-player-art"
+                transform={`scale(${UNIWER_SCALE})`}
+              >
+                {selected && (
+                  <image
+                    className="selection-rays"
+                    href={UNIWER_ASSETS.selectionRays}
+                    x="-109"
+                    y="-116"
+                    width="218"
+                    height="162"
+                    aria-hidden="true"
+                  />
+                )}
+                <g
+                  className="uniwersum-shirt-group"
+                  transform={`rotate(${(hashPlayerId(player.id) % 5) - 2} 0 -18)`}
+                >
+                  <image
+                    className="player-shirt"
+                    href={uniwersumShirt}
+                    x="-79"
+                    y="-108"
+                    width="158"
+                    height="158"
+                    aria-hidden="true"
+                  />
+                  {player.number && (
+                    <text
+                      className="uniwersum-shirt-number"
+                      x="0"
+                      y="16"
+                      fontSize={
+                        slot.id === 'gk'
+                          ? 58
+                          : player.number.length === 1
+                            ? 62
+                            : 55
+                      }
+                      aria-hidden="true"
+                    >
+                      {player.number}
+                    </text>
+                  )}
+                </g>
+                <g
+                  className="uniwersum-label-group"
+                  transform="rotate(-1 0 64)"
+                >
+                  <image
+                    className="player-nameplate"
+                    href={
+                      selected
+                        ? UNIWER_ASSETS.selectedNameplate
+                        : UNIWER_ASSETS.nameplate
+                    }
+                    x={-uniwersumLabelWidth / 2}
+                    y="34"
+                    width={uniwersumLabelWidth}
+                    height="60"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  />
+                  {badge && (
+                    <image
+                      className="player-badge"
+                      href={badge.image}
+                      x={uniwersumBadgeX}
+                      y="42"
+                      width="40"
+                      height="40"
+                      preserveAspectRatio="xMidYMid meet"
+                      aria-hidden="true"
+                      onError={() => {
+                        setFailedBadgeIds((current) =>
+                          new Set(current).add(badgeKey),
+                        )
+                      }}
+                    />
+                  )}
+                  <text
+                    className="uniwersum-player-name"
+                    x={badge ? 22 : 0}
+                    y="74"
+                    fontSize={fittedName?.fontSize}
+                    aria-hidden="true"
+                  >
+                    {fittedName?.text}
+                  </text>
+                </g>
+              </g>
+            ) : player ? (
               <>
-                <image href={shirt} x="-32" y="-42" width="64" height="51.66" />
+                <image
+                  className="player-shirt"
+                  href={shirt}
+                  x="-32"
+                  y="-42"
+                  width="64"
+                  height="51.66"
+                  aria-hidden="true"
+                />
                 {player.number && (
-                  <text className="shirt-number" x="0" y="2">
+                  <text className="shirt-number" x="0" y="2" aria-hidden="true">
                     {player.number}
                   </text>
                 )}
@@ -423,18 +665,42 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   x={badge ? badgeTextX : '0'}
                   y="28"
                   fontSize={fittedName?.fontSize}
+                  aria-hidden="true"
                 >
                   {fittedName?.text}
                 </text>
               </>
             ) : (
-              <>
-                <circle className="vacant-marker" cx="0" cy="0" r="30" />
-                <path className="vacant-plus" d="M0 -9v18M-9 0h18" />
-                <text className="vacant-role" x="0" y="17">
-                  {slot.role}
-                </text>
-              </>
+              style === 'uniwersum' ? (
+                <g transform={`scale(${UNIWER_SCALE})`}>
+                  <image
+                    className="uniwersum-vacancy"
+                    href={UNIWER_ASSETS.vacancy}
+                    x="-76"
+                    y="-76"
+                    width="152"
+                    height="152"
+                    aria-hidden="true"
+                  />
+                  <text
+                    className="uniwersum-vacant-role"
+                    x="0"
+                    y="45"
+                    fontSize="40"
+                    aria-hidden="true"
+                  >
+                    {slot.role}
+                  </text>
+                </g>
+              ) : (
+                <>
+                  <circle className="vacant-marker" cx="0" cy="0" r="30" />
+                  <path className="vacant-plus" d="M0 -9v18M-9 0h18" />
+                  <text className="vacant-role" x="0" y="17">
+                    {slot.role}
+                  </text>
+                </>
+              )
             )}
           </g>
         )
