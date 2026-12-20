@@ -40,11 +40,21 @@ import {
   type DraftStatus,
 } from './lineup/storage'
 import {
+  LINEUP_STYLE_OPTIONS,
+  isSelectableLineupStyle,
   loadStylePreference,
   saveStylePreference,
   type LineupStyle,
+  type LineupStyleIcon,
 } from './lineup/stylePreference'
-import { UNIWER_ASSETS } from './lineup/styleAssets'
+import { OPRAWA_ASSETS, UNIWER_ASSETS } from './lineup/styleAssets'
+import flagIcon from './assets/icons/flag.svg'
+
+const STYLE_OPTION_ICONS: Record<LineupStyleIcon, string> = {
+  pitch: UNIWER_ASSETS.icons.pitch,
+  star: UNIWER_ASSETS.icons.star,
+  flag: flagIcon,
+}
 
 type ExportStatus = {
   kind: 'success' | 'error'
@@ -52,6 +62,12 @@ type ExportStatus = {
 }
 
 function App() {
+  const isOprawaPreview =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('preview') === 'oprawa'
+  const styleOptions = LINEUP_STYLE_OPTIONS.filter(
+    (style) => style.available || isOprawaPreview,
+  )
   const [initialDraft] = useState(loadDraft)
   const [lineup, setLineup] = useState(initialDraft.lineup)
   const [draftStatus, setDraftStatus] = useState(initialDraft.status)
@@ -62,7 +78,9 @@ function App() {
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
   const [exportStatus, setExportStatus] = useState<ExportStatus | null>(null)
-  const [lineupStyle, setLineupStyle] = useState(loadStylePreference)
+  const [lineupStyle, setLineupStyle] = useState<LineupStyle>(() =>
+    isOprawaPreview ? 'oprawa' : loadStylePreference(),
+  )
   const [stylePreferenceUnavailable, setStylePreferenceUnavailable] =
     useState(false)
   const [clubCatalog, setClubCatalog] = useState<
@@ -146,6 +164,10 @@ function App() {
 
   function handleStyleChange(style: LineupStyle) {
     setLineupStyle(style)
+    if (!isSelectableLineupStyle(style)) {
+      setStylePreferenceUnavailable(false)
+      return
+    }
     setStylePreferenceUnavailable(!saveStylePreference(style))
   }
 
@@ -314,67 +336,69 @@ function App() {
 
   return (
     <div className="app-shell" data-style={lineupStyle}>
+      {lineupStyle === 'oprawa' && (
+        <style>{`
+          @font-face {
+            font-family: "OprawaOswald";
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url("${OPRAWA_ASSETS.fonts.oswald}") format("truetype");
+          }
+          @font-face {
+            font-family: "OprawaBarlowCondensed";
+            font-style: normal;
+            font-weight: 700;
+            font-display: swap;
+            src: url("${OPRAWA_ASSETS.fonts.barlowCondensed}") format("truetype");
+          }
+        `}</style>
+      )}
       <header className="app-header">
         <picture className="brand-logo">
           <source media="(max-width: 359px)" srcSet={compactMark} />
-          {lineupStyle === 'professional' && (
+          {lineupStyle === 'oprawa' ? (
+            <source srcSet={darkLogo} />
+          ) : lineupStyle === 'uniwersum' ? null : (
             <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />
           )}
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
         <div className="style-preference-control">
-          <fieldset className="style-selector">
+          <fieldset
+            className="style-selector"
+            data-option-count={styleOptions.length}
+          >
             <legend className="visually-hidden">Lineup style</legend>
-            <label
-              className={
-                lineupStyle === 'professional'
-                  ? 'style-option is-active'
-                  : 'style-option'
-              }
-            >
-              <input
-                type="radio"
-                name="lineup-style"
-                value="professional"
-                checked={lineupStyle === 'professional'}
-                onChange={() => handleStyleChange('professional')}
-              />
-              <img
-                src={
-                  lineupStyle === 'professional'
-                    ? UNIWER_ASSETS.icons.check
-                    : UNIWER_ASSETS.icons.pitch
-                }
-                alt=""
-                aria-hidden="true"
-              />
-              <span>Professional</span>
-            </label>
-            <label
-              className={
-                lineupStyle === 'uniwersum'
-                  ? 'style-option is-active'
-                  : 'style-option'
-              }
-            >
-              <input
-                type="radio"
-                name="lineup-style"
-                value="uniwersum"
-                checked={lineupStyle === 'uniwersum'}
-                onChange={() => handleStyleChange('uniwersum')}
-              />
-              <img
-                src={
-                  lineupStyle === 'uniwersum'
-                    ? UNIWER_ASSETS.icons.check
-                    : UNIWER_ASSETS.icons.star
-                }
-                alt=""
-                aria-hidden="true"
-              />
-              <span>Uniwersum</span>
-            </label>
+            {styleOptions.map((style) => {
+              const isActive = lineupStyle === style.id
+              return (
+                <label
+                  key={style.id}
+                  className={
+                    isActive ? 'style-option is-active' : 'style-option'
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="lineup-style"
+                    value={style.id}
+                    checked={isActive}
+                    onChange={() => handleStyleChange(style.id)}
+                  />
+                  <img
+                    src={
+                      isActive && style.icon !== 'flag'
+                        ? UNIWER_ASSETS.icons.check
+                        : STYLE_OPTION_ICONS[style.icon]
+                    }
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <span>{style.label}</span>
+                </label>
+              )
+            })}
           </fieldset>
           {stylePreferenceUnavailable && (
             <span
@@ -435,23 +459,25 @@ function App() {
           <section className="lineup-settings" aria-labelledby="lineup-heading">
             <h1 id="lineup-heading">Lineup builder</h1>
             <div className="lineup-fields">
-              <div className="field title-field">
-                <label htmlFor="lineup-title">Lineup name</label>
-                <input
-                  id="lineup-title"
-                  type="text"
-                  autoComplete="off"
-                  placeholder="My XI"
-                  value={lineup.title}
-                  onChange={(event) => {
-                    const title = event.currentTarget.value
-                    commitLineup((current) => ({
-                      ...current,
-                      title,
-                    }))
-                  }}
-                />
-              </div>
+              {lineupStyle !== 'oprawa' && (
+                <div className="field title-field">
+                  <label htmlFor="lineup-title">Lineup name</label>
+                  <input
+                    id="lineup-title"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="My XI"
+                    value={lineup.title}
+                    onChange={(event) => {
+                      const title = event.currentTarget.value
+                      commitLineup((current) => ({
+                        ...current,
+                        title,
+                      }))
+                    }}
+                  />
+                </div>
+              )}
               <div className="field formation-field">
                 <label htmlFor="formation">Formation</label>
                 <select

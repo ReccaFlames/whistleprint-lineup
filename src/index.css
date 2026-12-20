@@ -70,6 +70,26 @@ body:has(.app-shell[data-style="uniwersum"]) {
   background: transparent;
 }
 
+:root:has(.app-shell[data-style="oprawa"]) {
+  color-scheme: dark;
+  --page: #101113;
+  --surface: #191a1c;
+  --ink: #f6e8cc;
+  --muted: #c2b9a9;
+  --rule: #373533;
+  --field: #8e8477;
+  --accent: #ff5034;
+  --accent-text: #ff8a70;
+  --shirt: #f6e8cc;
+  --sans: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
+
+  background-color: var(--page);
+}
+
+body:has(.app-shell[data-style="oprawa"]) {
+  background: var(--page);
+}
+
 * {
   box-sizing: border-box;
 }

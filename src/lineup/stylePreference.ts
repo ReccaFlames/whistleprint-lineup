@@ -1,17 +1,30 @@
-export type LineupStyle = 'professional' | 'uniwersum'
+export const LINEUP_STYLE_OPTIONS = [
+  { id: 'professional', label: 'Professional', icon: 'pitch', available: true },
+  { id: 'uniwersum', label: 'Uniwersum', icon: 'star', available: true },
+  { id: 'oprawa', label: 'Oprawa', icon: 'flag', available: true },
+] as const
+
+type LineupStyleOption = (typeof LINEUP_STYLE_OPTIONS)[number]
+
+export type LineupStyle = LineupStyleOption['id']
+export type SelectableLineupStyle = Extract<
+  LineupStyleOption,
+  { available: true }
+>['id']
+export type LineupStyleIcon = (typeof LINEUP_STYLE_OPTIONS)[number]['icon']
 
 const STYLE_PREFERENCE_KEY = 'whistleprint.lineup.style.v1'
 
-export function loadStylePreference(): LineupStyle {
+export function loadStylePreference(): SelectableLineupStyle {
   try {
     const stored = window.localStorage.getItem(STYLE_PREFERENCE_KEY)
-    return isLineupStyle(stored) ? stored : 'professional'
+    return isSelectableLineupStyle(stored) ? stored : 'professional'
   } catch {
     return 'professional'
   }
 }
 
-export function saveStylePreference(style: LineupStyle): boolean {
+export function saveStylePreference(style: SelectableLineupStyle): boolean {
   try {
     window.localStorage.setItem(STYLE_PREFERENCE_KEY, style)
     return true
@@ -20,6 +33,10 @@ export function saveStylePreference(style: LineupStyle): boolean {
   }
 }
 
-function isLineupStyle(value: string | null): value is LineupStyle {
-  return value === 'professional' || value === 'uniwersum'
+export function isSelectableLineupStyle(
+  value: string | null,
+): value is SelectableLineupStyle {
+  return LINEUP_STYLE_OPTIONS.some(
+    (style) => style.available && style.id === value,
+  )
 }

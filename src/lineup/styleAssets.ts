@@ -1,33 +1,55 @@
-function styleAsset(path: string) {
-  return `${import.meta.env.BASE_URL}styles/uniwersum/${path}`
+import type { LineupStyle } from './stylePreference'
+
+function styleAsset(style: LineupStyle, path: string) {
+  return `${import.meta.env.BASE_URL}styles/${style}/${path}`
 }
 
 export const UNIWER_ASSETS = {
-  pitch: styleAsset('pitch.svg'),
-  grid: styleAsset('ui/grid.svg'),
-  caveatFont: styleAsset('fonts/caveat-bold.woff'),
+  pitch: styleAsset('uniwersum', 'pitch.svg'),
+  grid: styleAsset('uniwersum', 'ui/grid.svg'),
+  caveatFont: styleAsset('uniwersum', 'fonts/caveat-bold.woff'),
   shirts: {
     normal: [
-      styleAsset('shirts/raspberry.svg'),
-      styleAsset('shirts/surprise.svg'),
-      styleAsset('shirts/grin.svg'),
-      styleAsset('shirts/wink.svg'),
+      styleAsset('uniwersum', 'shirts/raspberry.svg'),
+      styleAsset('uniwersum', 'shirts/surprise.svg'),
+      styleAsset('uniwersum', 'shirts/grin.svg'),
+      styleAsset('uniwersum', 'shirts/wink.svg'),
     ],
-    selected: styleAsset('shirts/selected.svg'),
-    keeper: styleAsset('shirts/keeper.svg'),
-    selectedKeeper: styleAsset('shirts/keeper-selected.svg'),
+    selected: styleAsset('uniwersum', 'shirts/selected.svg'),
+    keeper: styleAsset('uniwersum', 'shirts/keeper.svg'),
+    selectedKeeper: styleAsset('uniwersum', 'shirts/keeper-selected.svg'),
   },
-  nameplate: styleAsset('ui/nameplate.svg'),
-  selectedNameplate: styleAsset('ui/nameplate-selected.svg'),
-  vacancy: styleAsset('ui/vacancy.svg'),
-  selectionRays: styleAsset('ui/selection-rays.svg'),
-  underline: styleAsset('ui/underline.svg'),
-  highlight: styleAsset('ui/highlight.svg'),
-  snail: styleAsset('decor/snail.svg'),
+  nameplate: styleAsset('uniwersum', 'ui/nameplate.svg'),
+  selectedNameplate: styleAsset('uniwersum', 'ui/nameplate-selected.svg'),
+  vacancy: styleAsset('uniwersum', 'ui/vacancy.svg'),
+  selectionRays: styleAsset('uniwersum', 'ui/selection-rays.svg'),
+  underline: styleAsset('uniwersum', 'ui/underline.svg'),
+  highlight: styleAsset('uniwersum', 'ui/highlight.svg'),
+  snail: styleAsset('uniwersum', 'decor/snail.svg'),
   icons: {
-    check: styleAsset('icons/check.svg'),
-    pitch: styleAsset('icons/pitch.svg'),
-    star: styleAsset('icons/star.svg'),
+    check: styleAsset('uniwersum', 'icons/check.svg'),
+    pitch: styleAsset('uniwersum', 'icons/pitch.svg'),
+    star: styleAsset('uniwersum', 'icons/star.svg'),
+  },
+} as const
+
+export const OPRAWA_ASSETS = {
+  pitch: styleAsset('oprawa', 'Stand-and-Pitch.svg'),
+  pennants: {
+    outfield: styleAsset('oprawa', 'Pennant-Red.svg'),
+    keeper: styleAsset('oprawa', 'Pennant-Gold.svg'),
+  },
+  nameplates: {
+    normal: styleAsset('oprawa', 'Nameplate.svg'),
+    selected: styleAsset('oprawa', 'Nameplate-Selected.svg'),
+  },
+  vacancy: styleAsset('oprawa', 'Vacant.svg'),
+  fonts: {
+    oswald: styleAsset('oprawa', 'fonts/Oswald_700Bold.ttf'),
+    barlowCondensed: styleAsset(
+      'oprawa',
+      'fonts/BarlowCondensed_700Bold.ttf',
+    ),
   },
 } as const
 

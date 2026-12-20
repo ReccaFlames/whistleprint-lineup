@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
+
+let server
+let App
+
+before(async () => {
+  server = await createServer({
+    appType: 'custom',
+    logLevel: 'silent',
+    server: { middlewareMode: true },
+  })
+  ;({ default: App } = await server.ssrLoadModule('/src/App.tsx'))
+})
+
+after(async () => {
+  await server?.close()
+})
+
+function renderAppWithStyle(style) {
+  const previousWindow = globalThis.window
+  const previousDocument = globalThis.document
+  globalThis.window = {
+    location: { search: '' },
+    localStorage: {
+      getItem: (key) => (key === 'whistleprint.lineup.style.v1' ? style : null),
+      setItem() {},
+    },
+  }
+  globalThis.document = {
+    createElement: () => ({ getContext: () => null }),
+  }
+
+  try {
+    return renderToStaticMarkup(React.createElement(App))
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window
+    else globalThis.window = previousWindow
+    if (previousDocument === undefined) delete globalThis.document
+    else globalThis.document = previousDocument
+  }
+}
+
+function getStyleOptionIcon(markup, value) {
+  const option = [...markup.matchAll(/<label class="([^"]*)">([\s\S]*?)<\/label>/g)]
+    .find((match) => match[2].includes(`value="${value}"`))
+  assert.ok(option, `the ${value} style option should be rendered`)
+  const src = option[2].match(/<img src="([^"]+)"/)?.[1]
+  assert.ok(src, `the ${value} style option should have an icon`)
+  return { className: option[1], src }
+}
+
+test('Uniwersum keeps the dark wordmark when the OS prefers dark mode', () => {
+  const markup = renderAppWithStyle('uniwersum')
+  const logoPicture = markup.match(
+    /<picture class="brand-logo">[\s\S]*?<\/picture>/,
+  )?.[0]
+
+  assert.ok(logoPicture, 'the brand logo should be rendered')
+  assert.match(logoPicture, /whistleprint-logo\.svg/)
+  assert.doesNotMatch(
+    logoPicture,
+    /whistleprint-logo-dark\.svg/,
+    'Uniwersum must not offer the ivory wordmark on its light background',
+  )
+})
+
+test('the active Oprawa option retains its flag icon', () => {
+  const active = getStyleOptionIcon(renderAppWithStyle('oprawa'), 'oprawa')
+  const inactive = getStyleOptionIcon(
+    renderAppWithStyle('professional'),
+    'oprawa',
+  )
+
+  assert.match(active.className, /is-active/)
+  assert.equal(
+    active.src,
+    inactive.src,
+    'selecting Oprawa should not replace its flag with the generic checkmark',
+  )
+})
