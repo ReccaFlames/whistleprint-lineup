@@ -40,11 +40,18 @@ import {
   type DraftStatus,
 } from './lineup/storage'
 import {
+  LINEUP_STYLE_OPTIONS,
   loadStylePreference,
   saveStylePreference,
   type LineupStyle,
+  type LineupStyleIcon,
 } from './lineup/stylePreference'
 import { UNIWER_ASSETS } from './lineup/styleAssets'
+
+const STYLE_OPTION_ICONS: Record<LineupStyleIcon, string> = {
+  pitch: UNIWER_ASSETS.icons.pitch,
+  star: UNIWER_ASSETS.icons.star,
+}
 
 type ExportStatus = {
   kind: 'success' | 'error'
@@ -323,58 +330,40 @@ function App() {
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
         <div className="style-preference-control">
-          <fieldset className="style-selector">
+          <fieldset
+            className="style-selector"
+            data-option-count={LINEUP_STYLE_OPTIONS.length}
+          >
             <legend className="visually-hidden">Lineup style</legend>
-            <label
-              className={
-                lineupStyle === 'professional'
-                  ? 'style-option is-active'
-                  : 'style-option'
-              }
-            >
-              <input
-                type="radio"
-                name="lineup-style"
-                value="professional"
-                checked={lineupStyle === 'professional'}
-                onChange={() => handleStyleChange('professional')}
-              />
-              <img
-                src={
-                  lineupStyle === 'professional'
-                    ? UNIWER_ASSETS.icons.check
-                    : UNIWER_ASSETS.icons.pitch
-                }
-                alt=""
-                aria-hidden="true"
-              />
-              <span>Professional</span>
-            </label>
-            <label
-              className={
-                lineupStyle === 'uniwersum'
-                  ? 'style-option is-active'
-                  : 'style-option'
-              }
-            >
-              <input
-                type="radio"
-                name="lineup-style"
-                value="uniwersum"
-                checked={lineupStyle === 'uniwersum'}
-                onChange={() => handleStyleChange('uniwersum')}
-              />
-              <img
-                src={
-                  lineupStyle === 'uniwersum'
-                    ? UNIWER_ASSETS.icons.check
-                    : UNIWER_ASSETS.icons.star
-                }
-                alt=""
-                aria-hidden="true"
-              />
-              <span>Uniwersum</span>
-            </label>
+            {LINEUP_STYLE_OPTIONS.map((style) => {
+              const isActive = lineupStyle === style.id
+              return (
+                <label
+                  key={style.id}
+                  className={
+                    isActive ? 'style-option is-active' : 'style-option'
+                  }
+                >
+                  <input
+                    type="radio"
+                    name="lineup-style"
+                    value={style.id}
+                    checked={isActive}
+                    onChange={() => handleStyleChange(style.id)}
+                  />
+                  <img
+                    src={
+                      isActive
+                        ? UNIWER_ASSETS.icons.check
+                        : STYLE_OPTION_ICONS[style.icon]
+                    }
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <span>{style.label}</span>
+                </label>
+              )
+            })}
           </fieldset>
           {stylePreferenceUnavailable && (
             <span

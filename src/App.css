@@ -10,7 +10,7 @@
 
 .app-header {
   display: grid;
-  grid-template-columns: auto minmax(280px, 342px) minmax(0, 1fr);
+  grid-template-columns: auto minmax(280px, 438px) minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   min-height: 98px;
@@ -35,7 +35,8 @@
 
 .style-selector {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   width: 100%;
   min-height: 52px;
   margin: 0;
@@ -905,6 +906,32 @@
   .player-editor-panel.is-open .player-editor-actions {
     margin-inline: -16px;
     padding-inline: 16px;
+  }
+}
+
+@media (max-width: 959px) {
+  .style-selector[data-option-count="3"] .style-option {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+
+  .style-selector[data-option-count="3"] .style-option img {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .style-selector[data-option-count="3"] .style-option {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+
+  .style-selector[data-option-count="3"] .style-option img {
+    width: 14px;
+    height: 14px;
   }
 }
 
