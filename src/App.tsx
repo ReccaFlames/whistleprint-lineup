@@ -359,7 +359,7 @@ function App() {
           <source media="(max-width: 359px)" srcSet={compactMark} />
           {lineupStyle === 'oprawa' ? (
             <source srcSet={darkLogo} />
-          ) : (
+          ) : lineupStyle === 'uniwersum' ? null : (
             <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />
           )}
           <img src={fullLogo} alt="Whistleprint" />
