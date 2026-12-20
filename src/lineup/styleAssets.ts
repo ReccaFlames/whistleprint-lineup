@@ -1,6 +1,8 @@
 import type { LineupStyle } from './stylePreference'
 
-function styleAsset(style: LineupStyle, path: string) {
+type StyleAssetDirectory = LineupStyle | 'oprawa'
+
+function styleAsset(style: StyleAssetDirectory, path: string) {
   return `${import.meta.env.BASE_URL}styles/${style}/${path}`
 }
 
@@ -30,6 +32,26 @@ export const UNIWER_ASSETS = {
     check: styleAsset('uniwersum', 'icons/check.svg'),
     pitch: styleAsset('uniwersum', 'icons/pitch.svg'),
     star: styleAsset('uniwersum', 'icons/star.svg'),
+  },
+} as const
+
+export const OPRAWA_ASSETS = {
+  pitch: styleAsset('oprawa', 'Stand-and-Pitch.svg'),
+  pennants: {
+    outfield: styleAsset('oprawa', 'Pennant-Red.svg'),
+    keeper: styleAsset('oprawa', 'Pennant-Gold.svg'),
+  },
+  nameplates: {
+    normal: styleAsset('oprawa', 'Nameplate.svg'),
+    selected: styleAsset('oprawa', 'Nameplate-Selected.svg'),
+  },
+  vacancy: styleAsset('oprawa', 'Vacant.svg'),
+  fonts: {
+    oswald: styleAsset('oprawa', 'fonts/Oswald_700Bold.ttf'),
+    barlowCondensed: styleAsset(
+      'oprawa',
+      'fonts/BarlowCondensed_700Bold.ttf',
+    ),
   },
 } as const
 
