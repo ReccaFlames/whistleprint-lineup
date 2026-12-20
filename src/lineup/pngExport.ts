@@ -145,11 +145,11 @@ export async function createLineupPng(
     await Promise.all(fontLoads)
     await document.fonts.ready
 
+    if (style === 'oprawa') fitOprawaExportLabels(pitchClone, lineup)
     const omittedBadgeCount = await inlinePitchImages(
       pitchClone,
       assetCache,
     )
-    if (style === 'oprawa') fitOprawaExportLabels(pitchClone, lineup)
 
     const exportSvg = createExportSvg(
       lineup,

@@ -388,7 +388,7 @@ function App() {
                   />
                   <img
                     src={
-                      isActive
+                      isActive && style.icon !== 'flag'
                         ? UNIWER_ASSETS.icons.check
                         : STYLE_OPTION_ICONS[style.icon]
                     }
