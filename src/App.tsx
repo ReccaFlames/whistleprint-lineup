@@ -277,13 +277,6 @@ function App() {
 
   async function handleDownloadPng() {
     if (isExporting) return
-    if (lineupStyle === 'oprawa') {
-      setExportStatus({
-        kind: 'error',
-        message: 'PNG export is not available in the local Oprawa preview yet.',
-      })
-      return
-    }
 
     setIsExporting(true)
     setExportStatus(null)

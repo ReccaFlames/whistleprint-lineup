@@ -17,8 +17,9 @@ import { getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAss
 import type { LineupStyle } from './stylePreference'
 import {
   fromOprawaViewBoxPosition,
-  toOprawaViewBoxPosition,
+  toOprawaMarkerTransform,
 } from './oprawaGeometry'
+import { fitOprawaLabel } from './oprawaTypography'
 import {
   clampPitchPosition,
   getFormationSlots,
@@ -68,8 +69,6 @@ type DragView = {
 const BADGE_SIZE = 16
 const BADGE_TEXT_OFFSET = 19
 const UNIWER_SCALE = 400 / 960
-// The field maps to a shorter poster rectangle than the original editor pitch.
-const OPRAWA_MARKER_Y_SCALE = 0.63
 
 function displayName(name: string, hasBadge: boolean) {
   const characters = Array.from(name)
@@ -145,65 +144,6 @@ function getUniwersumLabel(
     plateWidth: Math.min(
       maxPlateWidth,
       Math.max(110, Array.from(text).length * 18 + badgeSpace + padding),
-    ),
-  }
-}
-
-function getOprawaLabel(
-  name: string,
-  hasBadge: boolean,
-  fontReady: boolean,
-) {
-  const context = getLabelMeasureContext()
-  const maxPlateWidth = 68
-  const badgeSpace = hasBadge ? 11 : 0
-  const padding = hasBadge ? 8 : 10
-  const maxTextWidth = maxPlateWidth - badgeSpace - padding
-  let fontSize = 18
-  let text = name
-
-  if (context) {
-    context.font = `700 ${fontSize}px ${fontReady ? '"OprawaBarlowCondensed"' : 'Inter'}, sans-serif`
-    while (fontSize > 10 && context.measureText(text).width > maxTextWidth) {
-      fontSize -= 1
-      context.font = `700 ${fontSize}px ${fontReady ? '"OprawaBarlowCondensed"' : 'Inter'}, sans-serif`
-    }
-
-    if (context.measureText(text).width > maxTextWidth) {
-      const graphemes = Array.from(
-        new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name),
-        (part) => part.segment,
-      )
-      while (
-        graphemes.length > 0 &&
-        context.measureText(`${graphemes.join('')}…`).width > maxTextWidth
-      ) {
-        graphemes.pop()
-      }
-      text = `${graphemes.join('')}…`
-    }
-
-    return {
-      text,
-      fontSize,
-      plateWidth: Math.min(
-        maxPlateWidth,
-        Math.max(38, context.measureText(text).width + badgeSpace + padding),
-      ),
-    }
-  }
-
-  const maxCharacters = hasBadge ? 9 : 12
-  const characters = Array.from(name)
-  if (characters.length > maxCharacters) {
-    text = `${characters.slice(0, maxCharacters - 1).join('')}…`
-  }
-  return {
-    text,
-    fontSize: 15,
-    plateWidth: Math.min(
-      maxPlateWidth,
-      Math.max(38, Array.from(text).length * 8 + badgeSpace + padding),
     ),
   }
 }
@@ -541,7 +481,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           </g>
         </>
       )}
-      {style === 'oprawa' && !isLineupAdjusted(lineup) && (
+      {style === 'oprawa' && (
         <g className="oprawa-footer" aria-hidden="true">
           <image
             href={darkLogo}
@@ -551,14 +491,16 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             height="18"
             preserveAspectRatio="xMinYMid meet"
           />
-          <text
-            className="oprawa-formation"
-            x="384"
-            y="489"
-            textAnchor="end"
-          >
-            {lineup.formation}
-          </text>
+          {!isLineupAdjusted(lineup) && (
+            <text
+              className="oprawa-formation"
+              x="384"
+              y="489"
+              textAnchor="end"
+            >
+              {lineup.formation}
+            </text>
+          )}
         </g>
       )}
       {getFormationSlots(lineup.formation).map((slot) => {
@@ -577,10 +519,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const position = dragging
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
-        const viewBoxPosition =
-          style === 'oprawa'
-            ? toOprawaViewBoxPosition(position)
-            : { x: position.x * 4, y: position.y * 5 }
+        const viewBoxPosition = { x: position.x * 4, y: position.y * 5 }
         const shirt = selected
           ? selectedShirt
           : slot.id === 'gk'
@@ -598,6 +537,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           text: string
           fontSize: number
           plateWidth?: number
+          plateHeight?: number
+          badgeX?: number
+          textX?: number
+          textY?: number
         } | null = player
           ? style === 'uniwersum'
             ? getUniwersumLabel(
@@ -606,7 +549,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 uniwersumFontReady,
               )
             : style === 'oprawa'
-              ? getOprawaLabel(
+              ? fitOprawaLabel(
                   player.name,
                   Boolean(badge),
                   oprawaFontReady,
@@ -630,8 +573,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             : -34
         const uniwersumLabelWidth = fittedName?.plateWidth ?? 170
         const uniwersumBadgeX = -uniwersumLabelWidth / 2 + 12
-        const oprawaLabelWidth = fittedName?.plateWidth ?? 70
-        const oprawaBadgeX = -oprawaLabelWidth / 2 + 5
+        const oprawaLabelWidth = fittedName?.plateWidth ?? 68
 
         return (
           <g
@@ -642,7 +584,11 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
               else markerRefs.current.delete(slot.id)
             }}
             className={`pitch-marker${selected ? ' is-selected' : ''}${player ? ' is-filled' : ''}${dragging ? ' is-source' : ''}${dropTarget ? ' is-drop-target' : ''}`}
-            transform={`translate(${viewBoxPosition.x} ${viewBoxPosition.y})${style === 'oprawa' ? ` scale(1 ${OPRAWA_MARKER_Y_SCALE})` : ''}`}
+            transform={
+              style === 'oprawa'
+                ? toOprawaMarkerTransform(position)
+                : `translate(${viewBoxPosition.x} ${viewBoxPosition.y})`
+            }
             role="button"
             aria-label={
               player
@@ -721,7 +667,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   x={-oprawaLabelWidth / 2}
                   y="9"
                   width={oprawaLabelWidth}
-                  height={(oprawaLabelWidth * 60) / 170}
+                  height={
+                    fittedName?.plateHeight ??
+                    (oprawaLabelWidth * 60) / 170
+                  }
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 />
@@ -729,7 +678,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   <image
                     className="player-badge"
                     href={badge.image}
-                    x={oprawaBadgeX}
+                    x={fittedName?.badgeX ?? -oprawaLabelWidth / 2 + 5}
                     y="12"
                     width="8"
                     height="8"
@@ -744,8 +693,11 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 )}
                 <text
                   className={`oprawa-player-name${badge ? ' has-badge' : ''}`}
-                  x={badge ? oprawaBadgeX + 10 : 0}
-                  y={9 + (oprawaLabelWidth * 60 * 0.68) / 170}
+                  x={fittedName?.textX ?? 0}
+                  y={
+                    fittedName?.textY ??
+                    9 + (oprawaLabelWidth * 60 * 0.68) / 170
+                  }
                   fontSize={fittedName?.fontSize}
                   aria-hidden="true"
                 >

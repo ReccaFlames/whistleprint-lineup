@@ -1,5 +1,7 @@
 import type { PitchPosition } from './model'
 
+export const OPRAWA_MARKER_Y_SCALE = 0.63
+
 export const OPRAWA_PRESENTATION = {
   id: 'oprawa',
   canvas: { width: 1080, height: 1350 },
@@ -32,6 +34,11 @@ export function toOprawaViewBoxPosition(
       (playableArea.y + (playableArea.height * position.y) / 100) *
       viewBoxUnitsPerPosterY,
   }
+}
+
+export function toOprawaMarkerTransform(position: PitchPosition) {
+  const { x, y } = toOprawaViewBoxPosition(position)
+  return `translate(${x} ${y}) scale(1 ${OPRAWA_MARKER_Y_SCALE})`
 }
 
 export function fromOprawaViewBoxPosition(

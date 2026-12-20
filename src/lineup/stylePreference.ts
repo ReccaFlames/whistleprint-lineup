@@ -1,7 +1,7 @@
 export const LINEUP_STYLE_OPTIONS = [
   { id: 'professional', label: 'Professional', icon: 'pitch', available: true },
   { id: 'uniwersum', label: 'Uniwersum', icon: 'star', available: true },
-  { id: 'oprawa', label: 'Oprawa', icon: 'flag', available: false },
+  { id: 'oprawa', label: 'Oprawa', icon: 'flag', available: true },
 ] as const
 
 type LineupStyleOption = (typeof LINEUP_STYLE_OPTIONS)[number]

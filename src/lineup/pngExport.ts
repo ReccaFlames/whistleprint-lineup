@@ -9,8 +9,14 @@ import {
   type Lineup,
   type SlotId,
 } from './model'
-import { getUniwersumExpression, UNIWER_ASSETS } from './styleAssets'
+import {
+  getUniwersumExpression,
+  OPRAWA_ASSETS,
+  UNIWER_ASSETS,
+} from './styleAssets'
 import type { SelectableLineupStyle } from './stylePreference'
+import { toOprawaMarkerTransform } from './oprawaGeometry'
+import { fitOprawaLabel } from './oprawaTypography'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const CANVAS_WIDTH = 1080
@@ -61,10 +67,31 @@ export async function createLineupPng(
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas is unavailable.')
 
-  const [fontData, logoData, caveatFontData, gridData, underlineData] =
-    await Promise.all([
-      getDataUrl(interFont, assetCache),
-      getDataUrl(fullLogo, assetCache),
+  const cloneHost = document.createElement('div')
+  cloneHost.setAttribute(
+    'style',
+    'position:fixed;left:-10000px;top:0;width:400px;height:500px;visibility:hidden;pointer-events:none',
+  )
+  cloneHost.append(pitchClone)
+  document.body.append(cloneHost)
+
+  try {
+    inlineSvgStyles(pitchClone)
+    const [
+      fontData,
+      logoData,
+      caveatFontData,
+      gridData,
+      underlineData,
+      oswaldFontData,
+      barlowFontData,
+    ] = await Promise.all([
+      style === 'oprawa'
+        ? Promise.resolve('')
+        : getDataUrl(interFont, assetCache),
+      style === 'oprawa'
+        ? Promise.resolve('')
+        : getDataUrl(fullLogo, assetCache),
       style === 'uniwersum'
         ? getDataUrl(UNIWER_ASSETS.caveatFont, assetCache)
         : Promise.resolve(''),
@@ -74,55 +101,87 @@ export async function createLineupPng(
       style === 'uniwersum'
         ? getDataUrl(UNIWER_ASSETS.underline, assetCache)
         : Promise.resolve(''),
+      style === 'oprawa'
+        ? getDataUrl(OPRAWA_ASSETS.fonts.oswald, assetCache)
+        : Promise.resolve(''),
+      style === 'oprawa'
+        ? getDataUrl(OPRAWA_ASSETS.fonts.barlowCondensed, assetCache)
+        : Promise.resolve(''),
     ])
-  await Promise.all([
-    document.fonts.load('800 60px Inter'),
-    document.fonts.load('700 29px Inter'),
-    ...(style === 'uniwersum'
-      ? [document.fonts.load('700 60px "UniwersumCaveat"')]
-      : []),
-  ])
-  await document.fonts.ready
+    if (style === 'oprawa') {
+      const exportFonts = document.createElement('style')
+      exportFonts.textContent = `
+        @font-face {
+          font-family: "OprawaOswald";
+          font-style: normal;
+          font-weight: 700;
+          src: url("${oswaldFontData}") format("truetype");
+        }
+        @font-face {
+          font-family: "OprawaBarlowCondensed";
+          font-style: normal;
+          font-weight: 700;
+          src: url("${barlowFontData}") format("truetype");
+        }
+      `
+      cloneHost.append(exportFonts)
+    }
+    const fontLoads: Promise<FontFace[]>[] = []
+    if (style !== 'oprawa') {
+      fontLoads.push(
+        document.fonts.load('800 60px Inter'),
+        document.fonts.load('700 29px Inter'),
+      )
+    }
+    if (style === 'uniwersum') {
+      fontLoads.push(document.fonts.load('700 60px "UniwersumCaveat"'))
+    }
+    if (style === 'oprawa') {
+      fontLoads.push(
+        document.fonts.load('700 18px "OprawaOswald"'),
+        document.fonts.load('700 18px "OprawaBarlowCondensed"'),
+      )
+    }
+    await Promise.all(fontLoads)
+    await document.fonts.ready
 
-  const cloneHost = document.createElement('div')
-  cloneHost.setAttribute(
-    'style',
-    'position:fixed;left:-10000px;top:0;width:400px;height:500px;visibility:hidden;pointer-events:none',
-  )
-  cloneHost.append(pitchClone)
-  document.body.append(cloneHost)
+    const omittedBadgeCount = await inlinePitchImages(
+      pitchClone,
+      assetCache,
+    )
+    if (style === 'oprawa') fitOprawaExportLabels(pitchClone, lineup)
 
-  let omittedBadgeCount: number
-  try {
-    inlineSvgStyles(pitchClone)
-    omittedBadgeCount = await inlinePitchImages(pitchClone, assetCache)
+    const exportSvg = createExportSvg(
+      lineup,
+      pitchClone,
+      logoData,
+      fontData,
+      style,
+      caveatFontData,
+      gridData,
+      underlineData,
+      oswaldFontData,
+      barlowFontData,
+      context,
+    )
+    const svgBlob = new Blob(
+      [new XMLSerializer().serializeToString(exportSvg)],
+      {
+        type: 'image/svg+xml;charset=utf-8',
+      },
+    )
+    const svgUrl = URL.createObjectURL(svgBlob)
+
+    try {
+      const image = await loadImage(svgUrl)
+      context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+      const blob = await canvasToBlob(canvas)
+      return { blob, omittedBadgeCount }
+    } finally {
+      URL.revokeObjectURL(svgUrl)
+    }
   } finally {
     cloneHost.remove()
-  }
-
-  const exportSvg = createExportSvg(
-    lineup,
-    pitchClone,
-    logoData,
-    fontData,
-    style,
-    caveatFontData,
-    gridData,
-    underlineData,
-    context,
-  )
-  const svgBlob = new Blob([new XMLSerializer().serializeToString(exportSvg)], {
-    type: 'image/svg+xml;charset=utf-8',
-  })
-  const svgUrl = URL.createObjectURL(svgBlob)
-
-  try {
-    const image = await loadImage(svgUrl)
-    context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
-    const blob = await canvasToBlob(canvas)
-    return { blob, omittedBadgeCount }
-  } finally {
-    URL.revokeObjectURL(svgUrl)
   }
 }
 
@@ -139,7 +198,10 @@ export async function downloadLineupPng(
   const downloadUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = downloadUrl
-  link.download = `${getDownloadName(lineup.title)}.png`
+  link.download =
+    style === 'oprawa'
+      ? 'whistleprint-oprawa.png'
+      : `${getDownloadName(lineup.title)}.png`
   link.style.display = 'none'
   document.body.append(link)
 
@@ -177,26 +239,34 @@ function preparePitchClone(
     }
     marker.querySelector('.marker-focus')?.remove()
     const position = getSlotPosition(lineup, slotId)
-    marker.setAttribute(
-      'transform',
-      `translate(${position.x * 4} ${position.y * 5})`,
-    )
-    marker
-      .querySelector<SVGImageElement>(
-        style === 'uniwersum'
-          ? '.player-shirt'
-          : 'image:not(.player-badge)',
+    if (style === 'oprawa') {
+      marker.setAttribute('transform', toOprawaMarkerTransform(position))
+      marker.querySelector('.oprawa-selection-corners')?.remove()
+      marker
+        .querySelector<SVGImageElement>('.player-nameplate')
+        ?.setAttribute('href', OPRAWA_ASSETS.nameplates.normal)
+    } else {
+      marker.setAttribute(
+        'transform',
+        `translate(${position.x * 4} ${position.y * 5})`,
       )
-      ?.setAttribute(
-        'href',
-        style === 'uniwersum'
-          ? slotId === 'gk'
-            ? UNIWER_ASSETS.shirts.keeper
-            : getUniwersumExpression(lineup.players[slotId].id)
-          : slotId === 'gk'
-            ? keeperShirt
-            : outfieldShirt,
-      )
+      marker
+        .querySelector<SVGImageElement>(
+          style === 'uniwersum'
+            ? '.player-shirt'
+            : 'image:not(.player-badge)',
+        )
+        ?.setAttribute(
+          'href',
+          style === 'uniwersum'
+            ? slotId === 'gk'
+              ? UNIWER_ASSETS.shirts.keeper
+              : getUniwersumExpression(lineup.players[slotId].id)
+            : slotId === 'gk'
+              ? keeperShirt
+              : outfieldShirt,
+        )
+    }
     if (style === 'uniwersum') {
       marker.querySelector('.selection-rays')?.remove()
       marker
@@ -258,6 +328,39 @@ function inlineSvgStyles(pitch: SVGSVGElement) {
   }
 }
 
+function fitOprawaExportLabels(pitch: SVGSVGElement, lineup: Lineup) {
+  for (const marker of pitch.querySelectorAll<SVGGElement>('.pitch-marker')) {
+    const slotId = marker.getAttribute('data-slot-id')
+    if (!isSlotId(slotId)) continue
+
+    const player = lineup.players[slotId]
+    const nameplate = marker.querySelector<SVGImageElement>('.player-nameplate')
+    const name = marker.querySelector<SVGTextElement>('.oprawa-player-name')
+    if (!player || !nameplate || !name) {
+      throw new Error('Oprawa player artwork is incomplete.')
+    }
+
+    const badge = marker.querySelector<SVGImageElement>('.player-badge')
+    const layout = fitOprawaLabel(player.name, Boolean(badge), true)
+    nameplate.setAttribute('href', OPRAWA_ASSETS.nameplates.normal)
+    nameplate.setAttribute('x', String(-layout.plateWidth / 2))
+    nameplate.setAttribute('y', '9')
+    nameplate.setAttribute('width', String(layout.plateWidth))
+    nameplate.setAttribute('height', String(layout.plateHeight))
+    name.textContent = layout.text
+    name.setAttribute('x', String(layout.textX))
+    name.setAttribute('y', String(layout.textY))
+    name.setAttribute('font-size', String(layout.fontSize))
+    name.classList.toggle('has-badge', Boolean(badge))
+    name.style.setProperty('font-size', `${layout.fontSize}px`)
+    name.style.setProperty(
+      'text-anchor',
+      badge ? 'start' : 'middle',
+    )
+    badge?.setAttribute('x', String(layout.badgeX))
+  }
+}
+
 async function inlinePitchImages(
   pitch: SVGSVGElement,
   assetCache: Map<string, Promise<string>>,
@@ -296,6 +399,8 @@ function createExportSvg(
   caveatFontData: string,
   gridData: string,
   underlineData: string,
+  oswaldFontData: string,
+  barlowFontData: string,
   context: CanvasRenderingContext2D,
 ) {
   const svg = createSvgElement('svg')
@@ -305,11 +410,15 @@ function createExportSvg(
 
   const styleElement = createSvgElement('style')
   styleElement.textContent = `
-    @font-face {
+    ${
+      fontData
+        ? `@font-face {
       font-family: "Inter";
       font-style: normal;
       font-weight: 100 900;
       src: url("${fontData}") format("woff2");
+    }`
+        : ''
     }
     ${
       style === 'uniwersum'
@@ -321,8 +430,36 @@ function createExportSvg(
     }`
         : ''
     }
+    ${
+      style === 'oprawa'
+        ? `@font-face {
+      font-family: "OprawaOswald";
+      font-style: normal;
+      font-weight: 700;
+      src: url("${oswaldFontData}") format("truetype");
+    }
+    @font-face {
+      font-family: "OprawaBarlowCondensed";
+      font-style: normal;
+      font-weight: 700;
+      src: url("${barlowFontData}") format("truetype");
+    }`
+        : ''
+    }
   `
   svg.append(styleElement)
+
+  if (style === 'oprawa') {
+    setSvgAttributes(pitch, {
+      x: 0,
+      y: 0,
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      preserveAspectRatio: 'none',
+    })
+    svg.append(pitch)
+    return svg
+  }
 
   const background = createSvgElement('rect')
   setSvgAttributes(background, {
