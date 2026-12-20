@@ -1,8 +1,6 @@
 import type { LineupStyle } from './stylePreference'
 
-type StyleAssetDirectory = LineupStyle | 'oprawa'
-
-function styleAsset(style: StyleAssetDirectory, path: string) {
+function styleAsset(style: LineupStyle, path: string) {
   return `${import.meta.env.BASE_URL}styles/${style}/${path}`
 }
 

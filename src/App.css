@@ -1307,3 +1307,349 @@
     height: 20px;
   }
 }
+
+.app-shell[data-style="oprawa"] {
+  color: #f6e8cc;
+  font-family: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .app-header {
+  border-bottom-color: #373533;
+}
+
+.app-shell[data-style="oprawa"] .brand-logo {
+  width: 238px;
+}
+
+.app-shell[data-style="oprawa"] .style-selector {
+  border-color: #8e8477;
+  border-radius: 2px;
+}
+
+.app-shell[data-style="oprawa"] .style-option {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.app-shell[data-style="oprawa"] .style-option + .style-option {
+  border-left-color: #8e8477;
+}
+
+.app-shell[data-style="oprawa"] .style-option img {
+  filter: brightness(0) invert(1);
+}
+
+.app-shell[data-style="oprawa"] .style-option.is-active {
+  color: #101113;
+  background: #ff5034;
+}
+
+.app-shell[data-style="oprawa"] .style-option.is-active img {
+  filter: brightness(0);
+}
+
+.app-shell[data-style="oprawa"] .style-option:focus-within {
+  outline-color: #f6e8cc;
+}
+
+.app-shell[data-style="oprawa"] .style-preference-warning,
+.app-shell[data-style="oprawa"] .export-status,
+.app-shell[data-style="oprawa"] .draft-status,
+.app-shell[data-style="oprawa"] .editor-placeholder {
+  color: #c2b9a9;
+  font-family: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .export-status.is-error,
+.app-shell[data-style="oprawa"] .draft-status.is-error,
+.app-shell[data-style="oprawa"] .badge-unavailable {
+  color: #ff8a70;
+}
+
+.app-shell[data-style="oprawa"] .download-button {
+  min-height: 48px;
+  color: #101113;
+  background: #ff5034;
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.app-shell[data-style="oprawa"] .workspace {
+  gap: 42px;
+}
+
+.app-shell[data-style="oprawa"] .pitch-frame {
+  border: 1px solid #373533;
+  border-radius: 2px;
+  background: #101113;
+}
+
+.pitch--oprawa .oprawa-pitch-art,
+.pitch--oprawa .oprawa-footer,
+.pitch--oprawa .oprawa-pennant,
+.pitch--oprawa .oprawa-vacancy,
+.pitch--oprawa .oprawa-player-name,
+.pitch--oprawa .oprawa-player-number,
+.pitch--oprawa .oprawa-vacant-role,
+.pitch--oprawa .oprawa-selection-corners {
+  pointer-events: none;
+}
+
+.pitch--oprawa .oprawa-player-name,
+.pitch--oprawa .oprawa-vacant-role {
+  fill: #101113;
+  font-family: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.pitch--oprawa .pitch-marker.is-selected .oprawa-player-name {
+  fill: #f6e8cc;
+}
+
+.pitch--oprawa .oprawa-player-name.has-badge {
+  text-anchor: start;
+}
+
+.pitch--oprawa .oprawa-player-number {
+  fill: #f6e8cc;
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.pitch--oprawa .oprawa-formation {
+  fill: #f6e8cc;
+  font-family: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  text-anchor: end;
+}
+
+.pitch--oprawa .oprawa-player-number {
+  font-size: 18px;
+  paint-order: stroke;
+  stroke: #101113;
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.pitch--oprawa .oprawa-vacant-role {
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  font-size: 10px;
+}
+
+.pitch--oprawa .oprawa-formation {
+  font-size: 14px;
+}
+
+.pitch--oprawa .marker-focus {
+  stroke: #f6e8cc;
+  stroke-dasharray: 3 2;
+  stroke-width: 1.5;
+}
+
+.pitch--oprawa .pitch-marker.is-drop-target .marker-focus {
+  stroke: #ff5034;
+  stroke-width: 2.5;
+}
+
+.pitch--oprawa .oprawa-selection-corners {
+  fill: none;
+  stroke: #ff5034;
+  stroke-linecap: square;
+  stroke-width: 2.5;
+}
+
+.pitch--oprawa .pitch-marker.is-selected .player-nameplate {
+  filter: drop-shadow(1px 2px 0 #f6e8cc);
+}
+
+.app-shell[data-style="oprawa"] .lineup-settings h1 {
+  margin: -4px 0 20px;
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  font-size: clamp(32px, 3.4vw, 46px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .lineup-settings h1::after {
+  content: " //";
+  color: #ff5034;
+}
+
+.app-shell[data-style="oprawa"] .lineup-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-shell[data-style="oprawa"] .field label,
+.app-shell[data-style="oprawa"] .field-label {
+  color: #f6e8cc;
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .field input,
+.app-shell[data-style="oprawa"] .field select,
+.app-shell[data-style="oprawa"] .badge-picker input {
+  color: #f6e8cc;
+  background-color: #191a1c;
+  border-color: #71685d;
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .field select {
+  min-height: 54px;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 17px;
+}
+
+.app-shell[data-style="oprawa"] .field input::placeholder,
+.app-shell[data-style="oprawa"] .badge-picker input::placeholder {
+  color: #c2b9a9;
+}
+
+.app-shell[data-style="oprawa"] .formation-actions button,
+.app-shell[data-style="oprawa"] .clear-player-button {
+  color: #f6e8cc;
+  border-color: #71685d;
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .draft-status,
+.app-shell[data-style="oprawa"] .player-editor-panel {
+  border-color: #373533;
+}
+
+.app-shell[data-style="oprawa"] .editor-heading h2 {
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  font-size: 25px;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .player-role {
+  color: #f6e8cc;
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .role-dot {
+  background: #ff5034;
+}
+
+.app-shell[data-style="oprawa"] .badge-category-selector button,
+.app-shell[data-style="oprawa"] .badge-result {
+  color: #f6e8cc;
+  border-color: #71685d;
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .badge-category-selector button.is-active,
+.app-shell[data-style="oprawa"] .badge-result[aria-pressed="true"] {
+  color: #101113;
+  background: #ff5034;
+}
+
+.app-shell[data-style="oprawa"] .next-position-button {
+  color: #101113;
+  background: #ff5034;
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .new-lineup-dialog {
+  background: #191a1c;
+  border-color: #71685d;
+  border-radius: 2px;
+}
+
+.app-shell[data-style="oprawa"] .new-lineup-dialog h2 {
+  font-family: "OprawaOswald", "Inter", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.app-shell[data-style="oprawa"] .new-lineup-dialog-actions button {
+  border-radius: 2px;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.app-shell[data-style="oprawa"] .new-lineup-dialog-actions .confirm-new-lineup {
+  color: #101113;
+  background: #ff5034;
+  border-color: #ff5034;
+}
+
+@media (max-width: 959px) {
+  .app-shell[data-style="oprawa"] .brand-logo {
+    width: min(158px, 42vw);
+  }
+
+  .app-shell[data-style="oprawa"] .style-selector[data-option-count="3"] .style-option {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+
+  .app-shell[data-style="oprawa"] .style-selector[data-option-count="3"] .style-option img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .app-shell[data-style="oprawa"] .workspace {
+    gap: 18px;
+  }
+
+  .app-shell[data-style="oprawa"] .lineup-settings h1 {
+    margin: -2px 0 8px;
+  }
+
+  .app-shell[data-style="oprawa"] .field select {
+    min-height: 52px;
+    font-size: 18px;
+  }
+
+  .app-shell[data-style="oprawa"] .player-editor-panel.is-open {
+    background: #191a1c;
+    border-color: #71685d;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-shell[data-style="oprawa"] .brand-logo {
+    width: 45px;
+  }
+
+  .app-shell[data-style="oprawa"] .style-selector[data-option-count="3"] .style-option {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+
+  .app-shell[data-style="oprawa"] .style-selector[data-option-count="3"] .style-option img {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-shell[data-style="oprawa"] .style-option:focus-within {
+    outline-color: Highlight;
+  }
+
+  .pitch--oprawa .pitch-marker:focus-visible .marker-focus,
+  .pitch--oprawa .pitch-marker.is-drop-target .marker-focus,
+  .pitch--oprawa .oprawa-selection-corners {
+    stroke: Highlight;
+  }
+}

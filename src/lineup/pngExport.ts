@@ -10,7 +10,7 @@ import {
   type SlotId,
 } from './model'
 import { getUniwersumExpression, UNIWER_ASSETS } from './styleAssets'
-import type { LineupStyle } from './stylePreference'
+import type { SelectableLineupStyle } from './stylePreference'
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const CANVAS_WIDTH = 1080
@@ -51,7 +51,7 @@ export type PngExportResult = {
 export async function createLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
-  style: LineupStyle,
+  style: SelectableLineupStyle,
 ): Promise<PngExportResult> {
   const pitchClone = preparePitchClone(lineup, pitchElement, style)
   const assetCache = new Map<string, Promise<string>>()
@@ -129,7 +129,7 @@ export async function createLineupPng(
 export async function downloadLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
-  style: LineupStyle,
+  style: SelectableLineupStyle,
 ): Promise<number> {
   const { blob, omittedBadgeCount } = await createLineupPng(
     lineup,
@@ -156,7 +156,7 @@ export async function downloadLineupPng(
 function preparePitchClone(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
-  style: LineupStyle,
+  style: SelectableLineupStyle,
 ): SVGSVGElement {
   const pitch = pitchElement.cloneNode(true) as SVGSVGElement
   pitch.classList.remove('is-dragging')
@@ -292,7 +292,7 @@ function createExportSvg(
   pitch: SVGSVGElement,
   logoData: string,
   fontData: string,
-  style: LineupStyle,
+  style: SelectableLineupStyle,
   caveatFontData: string,
   gridData: string,
   underlineData: string,
