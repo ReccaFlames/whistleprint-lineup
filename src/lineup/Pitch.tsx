@@ -69,6 +69,7 @@ type DragView = {
 const BADGE_SIZE = 16
 const BADGE_TEXT_OFFSET = 19
 const UNIWER_SCALE = 400 / 960
+const UNIWER_VACANCY_RADIUS = 76
 
 function displayName(name: string, hasBadge: boolean) {
   const characters = Array.from(name)
@@ -872,13 +873,18 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 </>
               ) : style === 'uniwersum' ? (
                 <g transform={`scale(${UNIWER_SCALE})`}>
+                  <circle
+                    r={UNIWER_VACANCY_RADIUS}
+                    fill="transparent"
+                    aria-hidden="true"
+                  />
                   <image
                     className="uniwersum-vacancy"
                     href={UNIWER_ASSETS.vacancy}
-                    x="-76"
-                    y="-76"
-                    width="152"
-                    height="152"
+                    x={-UNIWER_VACANCY_RADIUS}
+                    y={-UNIWER_VACANCY_RADIUS}
+                    width={UNIWER_VACANCY_RADIUS * 2}
+                    height={UNIWER_VACANCY_RADIUS * 2}
                     aria-hidden="true"
                   />
                   <text
