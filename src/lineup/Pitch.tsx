@@ -852,6 +852,14 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             ) : (
               style === 'oprawa' ? (
                 <>
+                  <rect
+                    x="-22"
+                    y="-24"
+                    width="44"
+                    height="57"
+                    fill="transparent"
+                    aria-hidden="true"
+                  />
                   <image
                     className="oprawa-vacancy"
                     href={OPRAWA_ASSETS.vacancy}

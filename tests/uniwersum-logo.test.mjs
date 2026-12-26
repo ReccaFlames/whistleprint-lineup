@@ -101,3 +101,22 @@ test('the active Oprawa option retains its flag icon', () => {
     'selecting Oprawa should not replace its flag with the generic checkmark',
   )
 })
+
+test('each empty Oprawa position has a hit target covering its artwork and role', () => {
+  const markers = renderAppWithStyle('oprawa')
+    .split(/<g [^>]*data-slot-id=/)
+    .slice(1)
+  assert.equal(markers.length, 11)
+
+  for (const marker of markers) {
+    const target = marker.match(/<rect [^>]*fill="transparent"[^>]*>/)?.[0]
+    assert.ok(target, 'empty Oprawa marker needs a pointer target')
+    const bounds = Object.fromEntries(
+      [...target.matchAll(/ (x|y|width|height)="([-\d.]+)"/g)].map(
+        ([, name, value]) => [name, Number(value)],
+      ),
+    )
+    assert.ok(bounds.x <= -22 && bounds.x + bounds.width >= 22)
+    assert.ok(bounds.y <= -24 && bounds.y + bounds.height >= 30)
+  }
+})
