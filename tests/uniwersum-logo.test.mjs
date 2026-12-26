@@ -68,6 +68,25 @@ test('Uniwersum keeps the dark wordmark when the OS prefers dark mode', () => {
   )
 })
 
+test('each Uniwersum vacancy has a circular hit target covering the artwork', () => {
+  const markers = renderAppWithStyle('uniwersum')
+    .split(/<g [^>]*data-slot-id=/)
+    .slice(1)
+  assert.equal(markers.length, 11)
+
+  for (const marker of markers) {
+    const artwork = marker.match(/<image [^>]*class="uniwersum-vacancy"[^>]*>/)?.[0]
+    const target = marker.match(/<circle [^>]*>/)?.[0]
+    assert.ok(artwork && target, 'the marker needs a hit target beyond its text')
+    assert.match(target, /fill="transparent"/)
+    assert.doesNotMatch(target, /pointer-events="none"/)
+    const radius = Number(target.match(/ r="([\d.]+)"/)?.[1])
+    const width = Number(artwork.match(/ width="([\d.]+)"/)?.[1])
+    assert.ok(radius > 0)
+    assert.equal(radius * 2, width)
+  }
+})
+
 test('the active Oprawa option retains its flag icon', () => {
   const active = getStyleOptionIcon(renderAppWithStyle('oprawa'), 'oprawa')
   const inactive = getStyleOptionIcon(
