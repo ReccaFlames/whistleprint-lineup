@@ -120,3 +120,17 @@ test('each empty Oprawa position has a hit target covering its artwork and role'
     assert.ok(bounds.y <= -24 && bounds.y + bounds.height >= 30)
   }
 })
+
+test('empty Oprawa roles have a cream backdrop above the pitch artwork', () => {
+  const markers = renderAppWithStyle('oprawa')
+    .split(/<g [^>]*data-slot-id=/)
+    .slice(1)
+  assert.equal(markers.length, 11)
+
+  for (const marker of markers) {
+    assert.match(
+      marker,
+      /<image [^>]*class="oprawa-vacancy"[^>]*>.*<rect [^>]*fill="#F6E8CC"[^>]*>.*<text [^>]*class="oprawa-vacant-role"/s,
+    )
+  }
+})
