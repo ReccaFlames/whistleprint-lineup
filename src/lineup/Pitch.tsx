@@ -17,6 +17,7 @@ import { getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAss
 import type { LineupStyle } from './stylePreference'
 import {
   fromOprawaViewBoxPosition,
+  OPRAWA_PRESENTATION,
   toOprawaMarkerTransform,
 } from './oprawaGeometry'
 import { fitOprawaLabel } from './oprawaTypography'
@@ -868,6 +869,14 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                     width="44"
                     height="45.5"
                     preserveAspectRatio="xMidYMid meet"
+                    aria-hidden="true"
+                  />
+                  <rect
+                    x="-19"
+                    y="16"
+                    width="38"
+                    height="17"
+                    fill={OPRAWA_PRESENTATION.colors.cream}
                     aria-hidden="true"
                   />
                   <text
