@@ -525,6 +525,35 @@
   font-size: 18px;
 }
 
+.shirt-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shirt-color label {
+  margin-right: auto;
+}
+
+.shirt-color input,
+.shirt-color button {
+  width: 72px;
+  height: 44px;
+  border: 1.5px solid var(--field);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.shirt-color button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--page);
+}
+
 .badge-field {
   margin-top: 16px;
 }

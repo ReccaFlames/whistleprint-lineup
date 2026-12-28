@@ -7,6 +7,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
+import { coloredShirt } from './shirtArtwork'
+import { numberColor, shirtColor } from './shirtColors'
 import grassTexture from '../assets/lineup/pitch.png'
 import outfieldShirt from '../assets/lineup/shirt.svg'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
@@ -522,6 +524,11 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
         const viewBoxPosition = { x: position.x * 4, y: position.y * 5 }
+        const color = player && shirtColor(player, slot.id === 'gk')
+        const customShirt = player && color
+          ? coloredShirt(style, player.id, slot.id === 'gk', color)
+          : undefined
+        const ink = color ? { fill: numberColor(color), stroke: 'none' } : undefined
         const shirt = selected
           ? selectedShirt
           : slot.id === 'gk'
@@ -637,11 +644,9 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
               <>
                 <image
                   className="oprawa-pennant"
-                  href={
-                    slot.id === 'gk'
-                      ? OPRAWA_ASSETS.pennants.keeper
-                      : OPRAWA_ASSETS.pennants.outfield
-                  }
+                  href={customShirt ?? (slot.id === 'gk'
+                    ? OPRAWA_ASSETS.pennants.keeper
+                    : OPRAWA_ASSETS.pennants.outfield)}
                   x="-24"
                   y="-30"
                   width="48"
@@ -652,6 +657,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 {player.number && (
                   <text
                     className="oprawa-player-number"
+                    style={ink}
                     x="0"
                     y="-10"
                     aria-hidden="true"
@@ -728,7 +734,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 >
                   <image
                     className="player-shirt"
-                    href={uniwersumShirt}
+                    href={customShirt ?? uniwersumShirt}
                     x="-79"
                     y="-108"
                     width="158"
@@ -738,6 +744,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   {player.number && (
                     <text
                       className="uniwersum-shirt-number"
+                      style={ink}
                       x="0"
                       y="16"
                       fontSize={
@@ -803,7 +810,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
               <>
                 <image
                   className="player-shirt"
-                  href={shirt}
+                  href={customShirt ?? shirt}
                   x="-32"
                   y="-42"
                   width="64"
@@ -811,7 +818,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   aria-hidden="true"
                 />
                 {player.number && (
-                  <text className="shirt-number" x="0" y="2" aria-hidden="true">
+                  <text className="shirt-number" style={ink} x="0" y="2" aria-hidden="true">
                     {player.number}
                   </text>
                 )}

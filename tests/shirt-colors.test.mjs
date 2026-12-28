@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+
+const server = await createServer({
+  appType: 'custom',
+  server: { middlewareMode: true, ws: false },
+})
+after(() => server.close())
+const load = (file) => server.ssrLoadModule(`/src/lineup/${file}.ts`)
+const { shirtColor, numberColor } = await load('shirtColors')
+const { coloredShirt } = await load('shirtArtwork')
+const { FLAG_CATALOG } = await load('badges')
+const { createEmptyLineup, updateShirtColor, swapPlayers } = await load('model')
+const { loadDraft, saveDraft } = await load('storage')
+
+test('each selectable club and flag has distinct outfield and goalkeeper presets', async () => {
+  const { clubs } = JSON.parse(await readFile('public/badges/clubs.json', 'utf8'))
+  const badges = [...FLAG_CATALOG, ...clubs.map(({ id }) => ({ category: 'club', id }))]
+  for (const badge of badges) {
+    const home = shirtColor({ badge }, false)
+    const keeper = shirtColor({ badge }, true)
+    assert.match(home, /^#[0-9A-F]{6}$/i, badge.id)
+    assert.match(keeper, /^#[0-9A-F]{6}$/i, badge.id)
+    assert.notEqual(home, keeper, badge.id)
+  }
+  assert.equal(shirtColor({}, false), undefined)
+  assert.equal(shirtColor({ badge: { category: 'club', id: 'unknown' } }, true), undefined)
+})
+
+test('automatic kits follow the slot while overrides follow the player until reset', () => {
+  let lineup = createEmptyLineup()
+  lineup.players.lb = { id: 'a', name: 'A', badge: { category: 'club', id: 'arsenal' } }
+  assert.equal(shirtColor(lineup.players.lb, false), '#E82131')
+  lineup = swapPlayers(lineup, 'lb', 'gk')
+  assert.equal(shirtColor(lineup.players.gk, true), '#999FA7')
+  lineup = updateShirtColor(lineup, 'gk', '#aabbcc')
+  lineup = swapPlayers(lineup, 'gk', 'lb')
+  assert.equal(shirtColor(lineup.players.lb, false), '#aabbcc')
+  lineup = updateShirtColor(lineup, 'lb', undefined)
+  assert.equal(shirtColor(lineup.players.lb, false), '#E82131')
+})
+
+test('all styles tint both slots and numbers contrast with the kit', () => {
+  for (const style of ['professional', 'uniwersum', 'oprawa']) {
+    for (const keeper of [false, true]) {
+      for (const id of ['a', 'b', 'c', 'd']) {
+        const svg = decodeURIComponent(coloredShirt(style, id, keeper, '#112233'))
+        assert.match(svg, /fill="#112233"/)
+      }
+    }
+  }
+  assert.equal(numberColor('#000000'), '#FFFFFF')
+  assert.equal(numberColor('#FFFFFF'), '#000000')
+})
+
+test('manual colors round-trip and invalid draft colors are rejected', (t) => {
+  let draft
+  globalThis.window = { localStorage: {
+    getItem: () => draft,
+    setItem: (_, value) => { draft = value },
+  } }
+  t.after(() => { delete globalThis.window })
+  const lineup = createEmptyLineup()
+  lineup.players.gk = { id: 'g', name: 'G', shirtColor: '#0aB123' }
+  assert.ok(saveDraft(lineup))
+  assert.deepEqual(loadDraft().lineup, lineup)
+  draft = draft.replace('#0aB123', 'url(external)')
+  assert.equal(loadDraft().status, 'recovery-error')
+})
