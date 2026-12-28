@@ -111,7 +111,7 @@ function parsePlayers(
         playerValue,
         version === 1
           ? ['id', 'name', 'number']
-          : ['id', 'name', 'number', 'badge'],
+          : ['id', 'name', 'number', 'badge', 'shirtColor'],
       ) ||
       typeof playerValue.id !== 'string' ||
       playerValue.id.length === 0 ||
@@ -121,6 +121,9 @@ function parsePlayers(
       (playerValue.number !== undefined &&
         (typeof playerValue.number !== 'string' ||
           !/^\d{1,2}$/.test(playerValue.number))) ||
+      (playerValue.shirtColor !== undefined &&
+        (typeof playerValue.shirtColor !== 'string' ||
+          !/^#[0-9a-f]{6}$/i.test(playerValue.shirtColor))) ||
       (playerValue.badge !== undefined &&
         (version === 1 || !isBadgeReference(playerValue.badge))) ||
       playerIds.has(playerValue.id)
@@ -135,6 +138,7 @@ function parsePlayers(
       ...(playerValue.number === undefined
         ? {}
         : { number: playerValue.number }),
+      ...(playerValue.shirtColor && { shirtColor: playerValue.shirtColor }),
       ...(playerValue.badge === undefined
         ? {}
         : { badge: playerValue.badge }),

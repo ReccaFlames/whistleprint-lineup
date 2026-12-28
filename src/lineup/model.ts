@@ -145,6 +145,7 @@ export type Player = {
   id: string
   name: string
   number?: string
+  shirtColor?: string
   badge?: BadgeReference
 }
 
@@ -223,6 +224,19 @@ export function updatePlayerNumber(
     ...lineup,
     players: { ...lineup.players, [slotId]: player },
   }
+}
+
+export function updateShirtColor(
+  lineup: Lineup,
+  slotId: SlotId,
+  color: string | undefined,
+): Lineup {
+  const current = lineup.players[slotId]
+  if (!current) return lineup
+  const player = { ...current }
+  if (color) player.shirtColor = color
+  else delete player.shirtColor
+  return { ...lineup, players: { ...lineup.players, [slotId]: player } }
 }
 
 export function updatePlayerBadge(

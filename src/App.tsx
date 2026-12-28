@@ -27,6 +27,7 @@ import {
   restoreFormation,
   swapPlayers,
   updatePlayerBadge,
+  updateShirtColor,
   updatePlayerNumber,
   type BadgeReference,
   type FormationUndo,
@@ -569,6 +570,12 @@ function App() {
                   }
                   onNumberChange={(number) =>
                     handleNumberChange(selectedSlotId, number)
+                  }
+                  lineupStyle={lineupStyle}
+                  onShirtColorChange={(color) =>
+                    commitLineup((current) =>
+                      updateShirtColor(current, selectedSlotId, color),
+                    )
                   }
                   onBadgeChange={(badge) =>
                     handleBadgeChange(selectedSlotId, badge)

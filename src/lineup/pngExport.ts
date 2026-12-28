@@ -1,3 +1,4 @@
+import { shirtColor } from './shirtColors'
 import fullLogo from '../assets/brand/whistleprint-logo.svg'
 import interFont from '../assets/brand/inter-variable.woff2'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
@@ -250,22 +251,25 @@ function preparePitchClone(
         'transform',
         `translate(${position.x * 4} ${position.y * 5})`,
       )
-      marker
-        .querySelector<SVGImageElement>(
-          style === 'uniwersum'
-            ? '.player-shirt'
-            : 'image:not(.player-badge)',
-        )
-        ?.setAttribute(
-          'href',
-          style === 'uniwersum'
-            ? slotId === 'gk'
-              ? UNIWER_ASSETS.shirts.keeper
-              : getUniwersumExpression(lineup.players[slotId].id)
-            : slotId === 'gk'
-              ? keeperShirt
-              : outfieldShirt,
-        )
+      // Custom and badge kits already use the unselected artwork.
+      if (!shirtColor(lineup.players[slotId], slotId === 'gk')) {
+        marker
+          .querySelector<SVGImageElement>(
+            style === 'uniwersum'
+              ? '.player-shirt'
+              : 'image:not(.player-badge)',
+          )
+          ?.setAttribute(
+            'href',
+            style === 'uniwersum'
+              ? slotId === 'gk'
+                ? UNIWER_ASSETS.shirts.keeper
+                : getUniwersumExpression(lineup.players[slotId].id)
+              : slotId === 'gk'
+                ? keeperShirt
+                : outfieldShirt,
+          )
+      }
     }
     if (style === 'uniwersum') {
       marker.querySelector('.selection-rays')?.remove()

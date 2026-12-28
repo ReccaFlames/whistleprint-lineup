@@ -1,3 +1,5 @@
+import { defaultColor, shirtColor } from './shirtColors'
+import type { LineupStyle } from './stylePreference'
 import { useState, type ChangeEvent } from 'react'
 import {
   findBadge,
@@ -28,6 +30,8 @@ type PlayerEditorProps = {
   mobile: boolean
   onNameChange: (name: string, number: string) => void
   onNumberChange: (number: string) => void
+  lineupStyle: LineupStyle
+  onShirtColorChange: (color: string | undefined) => void
   onBadgeChange: (badge: BadgeReference | undefined) => void
   onSwap: (targetSlotId: SlotId) => void
   onClear: () => void
@@ -45,6 +49,8 @@ export function PlayerEditor({
   mobile,
   onNameChange,
   onNumberChange,
+  lineupStyle,
+  onShirtColorChange,
   onBadgeChange,
   onSwap,
   onClear,
@@ -152,6 +158,29 @@ export function PlayerEditor({
           </span>
         </div>
       </div>
+
+      {player && (
+        <div className="shirt-color">
+          <label htmlFor="shirt-color">Shirt color</label>
+          <input
+            id="shirt-color"
+            type="color"
+            value={
+              shirtColor(player, slot.id === 'gk') ??
+              defaultColor(lineupStyle, slot.id === 'gk')
+            }
+            onChange={(event) => onShirtColorChange(event.target.value)}
+          />
+          <button
+            type="button"
+            aria-pressed={!player.shirtColor}
+            aria-label="Automatic shirt color"
+            onClick={() => onShirtColorChange(undefined)}
+          >
+            Auto
+          </button>
+        </div>
+      )}
 
       {player && (
         <div className="field badge-field">
