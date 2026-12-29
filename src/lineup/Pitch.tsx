@@ -516,10 +516,24 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const badgeKey = badgeReference
           ? `${badgeReference.category}:${badgeReference.id}`
           : ''
-        const badge =
+        const availableBadge =
           badgeReference && !failedBadgeIds.has(badgeKey)
             ? badgeReference
             : undefined
+        const replacement = player?.marker === 'badge'
+          ? availableBadge?.image
+          : player?.marker?.src
+        const badge = replacement ? undefined : availableBadge
+        const replacementProps = replacement ? {
+          className: 'player-replacement',
+          href: replacement,
+          preserveAspectRatio: 'xMidYMid meet',
+          onError: () => {
+            if (player?.marker === 'badge') {
+              setFailedBadgeIds((current) => new Set(current).add(badgeKey))
+            }
+          },
+        } : undefined
         const position = dragging
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
@@ -650,11 +664,12 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   x="-24"
                   y="-30"
                   width="48"
-                  height="45"
+                  height={replacement ? 38 : 45}
                   preserveAspectRatio="xMidYMid meet"
+                  {...replacementProps}
                   aria-hidden="true"
                 />
-                {player.number && (
+                {!replacement && player.number && (
                   <text
                     className="oprawa-player-number"
                     style={ink}
@@ -738,10 +753,11 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                     x="-79"
                     y="-108"
                     width="158"
-                    height="158"
+                    height={replacement ? 138 : 158}
+                    {...replacementProps}
                     aria-hidden="true"
                   />
-                  {player.number && (
+                  {!replacement && player.number && (
                     <text
                       className="uniwersum-shirt-number"
                       style={ink}
@@ -815,9 +831,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   y="-42"
                   width="64"
                   height="51.66"
+                  {...replacementProps}
                   aria-hidden="true"
                 />
-                {player.number && (
+                {!replacement && player.number && (
                   <text className="shirt-number" style={ink} x="0" y="2" aria-hidden="true">
                     {player.number}
                   </text>

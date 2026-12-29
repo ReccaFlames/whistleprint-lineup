@@ -525,6 +525,29 @@
   font-size: 18px;
 }
 
+.marker-picker {
+  margin-top: 12px;
+}
+
+.marker-picker input[hidden] {
+  display: none;
+}
+
+.marker-picker small,
+.marker-picker [role="alert"] {
+  display: block;
+  margin-top: 6px;
+}
+
+.marker-picker button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.pitch-marker.is-filled image.player-replacement {
+  pointer-events: all;
+}
+
 .shirt-color {
   display: flex;
   align-items: center;

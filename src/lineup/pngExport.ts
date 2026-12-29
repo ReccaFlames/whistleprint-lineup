@@ -28,7 +28,7 @@ const PITCH_WIDTH = 960
 const PITCH_HEIGHT = 1200
 const FOOTER_TOP = PITCH_Y + PITCH_HEIGHT
 const FOOTER_HEIGHT = CANVAS_HEIGHT - FOOTER_TOP
-const BADGE_IMAGE_SELECTOR = 'image.player-badge'
+const BADGE_IMAGE_SELECTOR = 'image.player-badge, image.player-replacement'
 const INLINE_STYLE_PROPERTIES = [
   'fill',
   'fill-opacity',
@@ -252,7 +252,8 @@ function preparePitchClone(
         `translate(${position.x * 4} ${position.y * 5})`,
       )
       // Custom and badge kits already use the unselected artwork.
-      if (!shirtColor(lineup.players[slotId], slotId === 'gk')) {
+      if (!marker.querySelector('.player-replacement') &&
+          !shirtColor(lineup.players[slotId], slotId === 'gk')) {
         marker
           .querySelector<SVGImageElement>(
             style === 'uniwersum'

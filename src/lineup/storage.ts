@@ -10,6 +10,7 @@ import {
 } from './model'
 
 const STORAGE_KEY = 'whistleprint.lineup.v1'
+const IMAGES_KEY = STORAGE_KEY + '.images'
 const DRAFT_VERSION = 2
 
 export type DraftStatus =
@@ -51,10 +52,18 @@ export function loadDraft(): DraftLoadResult {
 
 export function saveDraft(lineup: Lineup): boolean {
   try {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ version: DRAFT_VERSION, lineup }),
+    // Keep thumbnails out of the draft and discard images removed from this XI.
+    const images: Record<string, string> = Object.create(null)
+    for (const player of Object.values(lineup.players)) {
+      if (typeof player.marker === 'object') images[player.id] = player.marker.src
+    }
+    const draft = JSON.stringify({ version: DRAFT_VERSION, lineup }, (key, value) =>
+      key === 'marker' && typeof value === 'object' ? 'photo' : value,
     )
+    const storage = window.localStorage
+    if (Object.keys(images).length) storage.setItem(IMAGES_KEY, JSON.stringify(images))
+    else if (storage.getItem(IMAGES_KEY)) storage.removeItem(IMAGES_KEY)
+    storage.setItem(STORAGE_KEY, draft)
     return true
   } catch {
     return false
@@ -102,6 +111,12 @@ function parsePlayers(
 
   const players: Partial<Record<SlotId, Player>> = {}
   const playerIds = new Set<string>()
+  let images: unknown
+  try {
+    images = JSON.parse(window.localStorage.getItem(IMAGES_KEY) ?? '{}')
+  } catch {
+    // A missing image cache should not prevent recovery of player details.
+  }
 
   for (const [slotId, playerValue] of Object.entries(value)) {
     if (
@@ -111,7 +126,7 @@ function parsePlayers(
         playerValue,
         version === 1
           ? ['id', 'name', 'number']
-          : ['id', 'name', 'number', 'badge', 'shirtColor'],
+          : ['id', 'name', 'number', 'badge', 'shirtColor', 'marker'],
       ) ||
       typeof playerValue.id !== 'string' ||
       playerValue.id.length === 0 ||
@@ -121,6 +136,8 @@ function parsePlayers(
       (playerValue.number !== undefined &&
         (typeof playerValue.number !== 'string' ||
           !/^\d{1,2}$/.test(playerValue.number))) ||
+      (playerValue.marker !== undefined &&
+        playerValue.marker !== 'badge' && playerValue.marker !== 'photo') ||
       (playerValue.shirtColor !== undefined &&
         (typeof playerValue.shirtColor !== 'string' ||
           !/^#[0-9a-f]{6}$/i.test(playerValue.shirtColor))) ||
@@ -132,7 +149,8 @@ function parsePlayers(
     }
 
     playerIds.add(playerValue.id)
-    players[slotId] = {
+    const image = isRecord(images) ? images[playerValue.id] : undefined
+    const player: Player = {
       id: playerValue.id,
       name: playerValue.name,
       ...(playerValue.number === undefined
@@ -143,6 +161,12 @@ function parsePlayers(
         ? {}
         : { badge: playerValue.badge }),
     }
+    if (playerValue.marker === 'badge' && player.badge) player.marker = 'badge'
+    if (playerValue.marker === 'photo' && typeof image === 'string' &&
+        image.length < 160000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(image)) {
+      player.marker = { src: image }
+    }
+    players[slotId] = player
   }
 
   return players

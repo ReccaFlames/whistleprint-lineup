@@ -1,3 +1,4 @@
+import { PlayerMarker } from './PlayerMarker'
 import { defaultColor, shirtColor } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
 import { useState, type ChangeEvent } from 'react'
@@ -31,6 +32,7 @@ type PlayerEditorProps = {
   onNameChange: (name: string, number: string) => void
   onNumberChange: (number: string) => void
   lineupStyle: LineupStyle
+  onMarkerChange: (marker: Player['marker']) => void
   onShirtColorChange: (color: string | undefined) => void
   onBadgeChange: (badge: BadgeReference | undefined) => void
   onSwap: (targetSlotId: SlotId) => void
@@ -50,6 +52,7 @@ export function PlayerEditor({
   onNameChange,
   onNumberChange,
   lineupStyle,
+  onMarkerChange,
   onShirtColorChange,
   onBadgeChange,
   onSwap,
@@ -160,6 +163,10 @@ export function PlayerEditor({
       </div>
 
       {player && (
+        <PlayerMarker key={player.id} player={player} onChange={onMarkerChange} />
+      )}
+
+      {player && !player.marker && (
         <div className="shirt-color">
           <label htmlFor="shirt-color">Shirt color</label>
           <input
