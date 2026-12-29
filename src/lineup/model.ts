@@ -145,6 +145,7 @@ export type Player = {
   id: string
   name: string
   number?: string
+  marker?: 'badge' | { src: string }
   shirtColor?: string
   badge?: BadgeReference
 }
@@ -239,6 +240,19 @@ export function updateShirtColor(
   return { ...lineup, players: { ...lineup.players, [slotId]: player } }
 }
 
+export function updatePlayerMarker(
+  lineup: Lineup,
+  slotId: SlotId,
+  marker: Player['marker'],
+): Lineup {
+  const current = lineup.players[slotId]
+  if (!current || (marker === 'badge' && !current.badge)) return lineup
+  const player = { ...current }
+  if (marker) player.marker = marker
+  else delete player.marker
+  return { ...lineup, players: { ...lineup.players, [slotId]: player } }
+}
+
 export function updatePlayerBadge(
   lineup: Lineup,
   slotId: SlotId,
@@ -252,6 +266,7 @@ export function updatePlayerBadge(
     player.badge = badge
   } else {
     delete player.badge
+    if (player.marker === 'badge') delete player.marker
   }
 
   return {
