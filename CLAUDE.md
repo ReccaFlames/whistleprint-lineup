@@ -16,6 +16,11 @@ Write comments in English. Report only problems introduced or exposed by the dif
 
 Start each comment with its severity. Then give the trigger, the result and the smallest fix.
 
+### Verdict
+
+- **Changes needed**: at least one Blocker or Major finding is open, including one from an earlier review that is not fixed.
+- **Ready to merge**: everything else. List open Minor findings as optional.
+
 ### Check first
 
 1. **Saved drafts** (`src/lineup/storage.ts`). Existing version 1 and version 2 drafts must still load. `parseDraft` rejects unknown keys, so a new persisted field needs a parser change and a round-trip test. An unreadable draft must not be overwritten just by opening the editor. Storage can be unavailable or full.
