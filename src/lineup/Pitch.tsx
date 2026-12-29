@@ -193,6 +193,26 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   const [oprawaFontReady, setOprawaFontReady] = useState(false)
 
   useEffect(() => {
+    const pitch = svgRef.current
+    if (!pitch) return
+
+    // Mobile browsers can start scrolling despite touch-action on an SVG group.
+    // Only claim a single-finger drag that started on a filled player.
+    function preventDragScroll(event: TouchEvent) {
+      if (
+        dragRef.current?.dragging &&
+        event.touches.length === 1 &&
+        event.cancelable
+      ) {
+        event.preventDefault()
+      }
+    }
+
+    pitch.addEventListener('touchmove', preventDragScroll, { passive: false })
+    return () => pitch.removeEventListener('touchmove', preventDragScroll)
+  }, [])
+
+  useEffect(() => {
     if (style !== 'uniwersum') return
 
     let active = true
