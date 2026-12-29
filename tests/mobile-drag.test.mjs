@@ -1,0 +1,36 @@
+import { createRequire } from 'node:module'
+import test from 'node:test'
+import { createServer } from 'vite'
+import { checkMobileDrag } from './mobile-drag.mjs'
+
+// Playwright can live outside the project via NODE_PATH. See README.md.
+const require = createRequire(import.meta.url)
+let skip = false
+try {
+  require.resolve('playwright')
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND' || process.env.REQUIRE_MOBILE_DRAG === '1') {
+    throw error
+  }
+  skip = 'Playwright unavailable. See README.md for the mobile drag check.'
+}
+
+test('touch dragging from artwork and nameplates in all three styles', { skip }, async (t) => {
+  const { chromium } = require('playwright')
+  const server = await createServer({
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, open: false },
+  })
+  t.after(() => server.close())
+  await server.listen()
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  await checkMobileDrag(page, server.resolvedUrls.local[0])
+})

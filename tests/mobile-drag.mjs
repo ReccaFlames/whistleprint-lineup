@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 
-// Call with a fresh Playwright Chromium page (390 × 844, isMobile and
-// hasTouch enabled) and the editor URL. No browser dependency in npm test.
+// Run through mobile-drag.test.mjs with a fresh Chromium context (see README.md).
 // Synthetic DOM pointer events alone cannot reproduce browser scroll takeover.
 export async function checkMobileDrag(page, url) {
   const session = await page.context().newCDPSession(page)
