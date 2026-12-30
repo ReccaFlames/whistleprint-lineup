@@ -1,3 +1,4 @@
+import { LoadingMark } from '../whistleprint-loader'
 import { PlayerMarker } from './PlayerMarker'
 import { defaultColor, shirtColor } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
@@ -229,9 +230,7 @@ export function PlayerEditor({
                 onChange={(event) => setBadgeSearch(event.currentTarget.value)}
               />
               {badgeCategory === 'club' && clubCatalogStatus === 'loading' && (
-                <p className="badge-empty-results" role="status">
-                  Loading club catalogue…
-                </p>
+                <LoadingMark label="Loading club catalogue…" />
               )}
               {badgeCategory === 'club' &&
                 clubCatalogStatus === 'unavailable' && (

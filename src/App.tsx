@@ -1,3 +1,4 @@
+import { Whistle } from './whistleprint-loader'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import './App.css'
 import fullLogo from './assets/brand/whistleprint-logo.svg'
@@ -418,10 +419,17 @@ function App() {
           onClick={() => void handleDownloadPng()}
           disabled={isExporting}
         >
-          <span className="download-icon" aria-hidden="true" />
+          {isExporting ? (
+            <span className="wp-loader wp-loader--button"><Whistle /></span>
+          ) : (
+            <span className="download-icon" aria-hidden="true" />
+          )}
           {isExporting ? 'Preparing PNG' : 'Download PNG'}
         </button>
       </header>
+      {isExporting && !showNewLineupDialog && (
+        <span className="visually-hidden" role="status">Preparing PNG</span>
+      )}
       {exportStatus && !showNewLineupDialog && (
         <p
           className={`export-status${exportStatus.kind === 'error' ? ' is-error' : ''}`}
@@ -615,6 +623,9 @@ function App() {
           draft saved on this device. Download a PNG first if you want to keep
           a copy.
         </p>
+        {isExporting && showNewLineupDialog && (
+          <span className="visually-hidden" role="status">Preparing PNG</span>
+        )}
         {exportStatus && showNewLineupDialog && (
           <p
             className={`export-status${exportStatus.kind === 'error' ? ' is-error' : ''}`}
@@ -639,6 +650,9 @@ function App() {
             onClick={() => void handleDownloadPng()}
             disabled={isExporting}
           >
+            {isExporting && (
+              <span className="wp-loader wp-loader--button"><Whistle /></span>
+            )}
             {isExporting ? 'Preparing PNG' : 'Download PNG'}
           </button>
           <button
