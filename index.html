@@ -10,9 +10,31 @@
       content="Build and share a football lineup with your friends."
     />
     <link rel="stylesheet" href="/src/whistleprint-loader/loader.css" />
+    <noscript><style>#root .wp-startup { display: none; }</style></noscript>
+    <script>
+      // Vite moves the entry module into the head in production.
+      function showStartupError() {
+        const root = document.getElementById('root')
+        if (!root || (root.firstElementChild && !root.firstElementChild.matches('.wp-startup'))) return
+        const message = document.createElement('p')
+        message.setAttribute('role', 'alert')
+        message.textContent = 'The editor could not start. Reload the page.'
+        root.replaceChildren(message)
+      }
+
+      window.addEventListener('error', (event) => {
+        if (!(event.target instanceof HTMLScriptElement) && !(event instanceof ErrorEvent)) return
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', showStartupError, { once: true })
+        } else {
+          showStartupError()
+        }
+      }, true)
+    </script>
     <title>Whistleprint Lineup Builder</title>
   </head>
   <body>
+    <noscript>Enable JavaScript and reload the page to use the lineup editor.</noscript>
     <div id="root">
       <div class="wp-startup">
         <span class="wp-loader" data-wp-theme="auto" role="status">
