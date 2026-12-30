@@ -1,0 +1,86 @@
+.wp-loader {
+  --wp-loader-size: 96px;
+  --wp-loader-ink: #12221c;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  min-width: 0;
+  max-width: 100%;
+  gap: calc(var(--wp-loader-size) * 0.125);
+}
+
+.wp-loader[data-wp-theme="dark"] {
+  --wp-loader-ink: #f4efe6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wp-loader[data-wp-theme="auto"] {
+    --wp-loader-ink: #f4efe6;
+  }
+}
+
+.wp-loader__icon {
+  width: var(--wp-loader-size);
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+
+.wp-loader__icon img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.wp-loader__wordmark {
+  --wp-lettering: url("./whistleprint-wordmark.svg");
+  width: calc(var(--wp-loader-size) * 1.875);
+  max-width: 100%;
+  aspect-ratio: 1594 / 290;
+  background-color: var(--wp-loader-ink);
+  -webkit-mask: var(--wp-lettering) center / contain no-repeat;
+  mask: var(--wp-lettering) center / contain no-repeat;
+}
+
+.wp-loader__message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (forced-colors: active) {
+  .wp-loader__wordmark {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+}
+
+.wp-startup {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--page, #f6f1e7);
+}
+
+@media (prefers-color-scheme: dark) {
+  .wp-startup {
+    background: var(--page, #12221c);
+  }
+}
+
+.wp-loader--compact {
+  --wp-loader-size: 32px;
+  display: flex;
+  padding-block: 6px;
+}
+
+.wp-loader--button {
+  --wp-loader-size: 24px;
+  padding: 0;
+}

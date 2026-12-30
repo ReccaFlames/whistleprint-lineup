@@ -9,10 +9,22 @@
       name="description"
       content="Build and share a football lineup with your friends."
     />
+    <link rel="stylesheet" href="/src/whistleprint-loader/loader.css" />
     <title>Whistleprint Lineup Builder</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="wp-startup">
+        <span class="wp-loader" data-wp-theme="auto" role="status">
+          <picture class="wp-loader__icon">
+            <source media="(prefers-reduced-motion: reduce)" srcset="/src/whistleprint-loader/whistleprint-mark.svg?no-inline" />
+            <img src="/src/whistleprint-loader/whistleprint-loader.svg?no-inline" alt="" />
+          </picture>
+          <span class="wp-loader__wordmark" aria-hidden="true"></span>
+          <span class="wp-loader__message">Loading lineup…</span>
+        </span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

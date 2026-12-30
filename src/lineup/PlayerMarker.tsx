@@ -1,3 +1,4 @@
+import { LoadingMark } from '../whistleprint-loader'
 import { useRef, useState } from 'react'
 import type { Player } from './model'
 
@@ -86,7 +87,7 @@ export function PlayerMarker({ player, onChange }: {
         {!player.badge && 'Choose a badge below to enable Badge / flag. '}
         Images stay in this browser. PNG, JPEG or WebP up to 5 MB.
       </small>
-      {busy && <span role="status">Preparing image…</span>}
+      {busy && <LoadingMark label="Preparing image…" />}
       {error && <span role="alert">{error}</span>}
     </div>
   )
