@@ -28,7 +28,7 @@ Use the bundled `fonts/caveat-bold.woff` as Caveat at weight 700. Keep `fonts/OF
 
 ## Asset map
 
-All paths below start at `public/styles/uniwersum/`. There are 45 SVGs and one local font with its notice. The pitch contains a compressed crayon texture inside the SVG. Other graphics are vector drawings. Keep the shipped SVGs intact. Use the existing app assets for the Whistleprint identity, football clubs and country flags.
+All paths below start at `public/styles/uniwersum/`. There are 29 runtime SVGs and one local font with its notice. The pitch contains a compressed crayon texture inside the SVG. Other graphics are vector drawings. Keep the shipped SVGs intact. Use the existing app assets for the Whistleprint identity, football clubs and country flags.
 
 | Path | Use |
 | --- | --- |
@@ -40,12 +40,14 @@ All paths below start at `public/styles/uniwersum/`. There are 45 SVGs and one l
 | `ui/vacancy.svg` | Empty marker including its plus. Add the live position label below the plus. |
 | `ui/selection-rays.svg` | Editor-only strokes behind the active shirt |
 | `ui/grid.svg` | Repeat at 48 × 48 CSS px for 24 px squares |
-| `ui/field.svg`, `short.svg`, `wide.svg` | Input frames for medium, narrow and wide controls. Use a matching aspect ratio and scale to fit. |
+| `ui/field.svg`, `short.svg` | Input frames for medium and narrow controls. Use a matching aspect ratio and scale to fit. |
 | `ui/highlight.svg`, `underline.svg`, `rule.svg` | Selected option, title flourish and section divider |
 | `ui/download.svg`, `action.svg` | Yellow and orange button backgrounds. Keep labels and icons live. |
 | `ui/panel.svg`, `tape.svg` | Paper overlay and removable decorative tape |
-| `icons/` | 12 pen icons with 24 × 24 view boxes. Show at 20–26 px within the full target. |
-| `decor/` | Sun, flying ball, pencil, trophy, boot, snail, arrow, heart, star and sparks. Keep margins sparse on narrow screens. |
+| `icons/` | 6 pen icons with 24 × 24 view boxes. Show at 20–26 px within the full target. |
+| `decor/` | Snail for PNG export. Keep margins sparse on narrow screens. |
+
+The [original design extras](artwork/) include nine decorations, six additional icons and the wide input frame. Keep these out of the public directory unless the editor starts using them.
 
 The full path for every item in a row uses that row's directory. The frames and labels allow stretching. Keep all characters and club badges in their original proportions.
 
