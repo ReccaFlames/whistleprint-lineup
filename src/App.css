@@ -146,16 +146,6 @@
   mask: url("./assets/icons/download.svg") center / contain no-repeat;
 }
 
-.export-status {
-  margin: 9px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.export-status.is-error {
-  color: var(--accent-text);
-}
-
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.254fr) minmax(0, 1fr);
@@ -1047,7 +1037,6 @@
   mask-image: url("/styles/uniwersum/icons/download.svg");
 }
 
-.app-shell[data-style="uniwersum"] .export-status,
 .app-shell[data-style="uniwersum"] .draft-status,
 .app-shell[data-style="uniwersum"] .editor-placeholder {
   color: #1849ef;
@@ -1369,14 +1358,12 @@
 }
 
 .app-shell[data-style="oprawa"] .style-preference-warning,
-.app-shell[data-style="oprawa"] .export-status,
 .app-shell[data-style="oprawa"] .draft-status,
 .app-shell[data-style="oprawa"] .editor-placeholder {
   color: #c2b9a9;
   font-family: "OprawaBarlowCondensed", "Inter", system-ui, sans-serif;
 }
 
-.app-shell[data-style="oprawa"] .export-status.is-error,
 .app-shell[data-style="oprawa"] .draft-status.is-error,
 .app-shell[data-style="oprawa"] .badge-unavailable {
   color: #ff8a70;
@@ -1780,5 +1767,143 @@
 
   .style-dropdown {
     display: block;
+  }
+}
+
+.download-notices {
+  position: fixed;
+  z-index: 40;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  right: max(16px, (100vw - 1120px) / 2);
+  width: min(380px, 100vw - 32px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  isolation: isolate;
+  font: 500 14px/1.45 "Inter", system-ui, sans-serif;
+  --notice-accent: #186449;
+  --notice-warning: #88510b;
+  --notice-error: #ac291e;
+}
+
+@media (max-width: 959px) {
+  .download-notices {
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+.new-lineup-dialog .download-notices {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  margin: 16px auto;
+}
+
+.download-notice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 8px 14px 16px;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0002;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.download-notice[inert] {
+  position: absolute;
+  inset: 0 10px;
+  transform: translateY(-8px);
+  z-index: -1;
+}
+
+.download-notice[inert]:nth-child(3) {
+  inset-inline: 20px;
+  transform: translateY(-16px);
+  z-index: -2;
+}
+
+.download-notice[inert] > * {
+  visibility: hidden;
+}
+
+.download-notices[data-expanded="true"] {
+  max-height: 80dvh;
+  overflow-y: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .app-shell[data-style="professional"] .download-notices {
+    --notice-accent: #8be5ba;
+    --notice-warning: #ffd178;
+    --notice-error: #ff9988;
+  }
+}
+
+.app-shell:is([data-style="kartoflisko"], [data-style="oprawa"]) .download-notices {
+  --notice-accent: #8be5ba;
+  --notice-warning: #ffd178;
+  --notice-error: #ff9988;
+}
+
+.download-notice[data-kind="warning"] {
+  --notice-accent: var(--notice-warning);
+}
+
+.download-notice[data-kind="error"] {
+  --notice-accent: var(--notice-error);
+}
+
+.download-notice > span {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--page);
+  background: var(--notice-accent);
+  font-weight: 800;
+}
+
+.download-notice strong {
+  font-size: 15px;
+}
+
+.download-notice button {
+  min-height: 44px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.download-notice button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.download-notice button:focus-visible {
+  outline: 2px solid var(--notice-accent);
+}
+
+.notice-countdown {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  transform-origin: left;
+  background: var(--notice-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-countdown {
+    visibility: hidden;
   }
 }

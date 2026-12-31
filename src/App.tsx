@@ -11,6 +11,7 @@ import {
   type BadgeCatalogEntry,
   type ClubCatalogStatus,
 } from './lineup/badges'
+import { DownloadNotices, type DownloadFeedback } from './lineup/DownloadNotices'
 import { downloadLineupPng } from './lineup/pngExport'
 import {
   FORMATION_OPTIONS,
@@ -156,11 +157,6 @@ function StyleSelector({ options, value, onChange }: {
   )
 }
 
-type ExportStatus = {
-  kind: 'success' | 'error'
-  message: string
-}
-
 function App() {
   const isOprawaPreview =
     import.meta.env.DEV &&
@@ -177,7 +173,7 @@ function App() {
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
-  const [exportStatus, setExportStatus] = useState<ExportStatus | null>(null)
+  const feedback = useRef<DownloadFeedback>(null)
   const [lineupStyle, setLineupStyle] = useState<LineupStyle>(() =>
     isOprawaPreview ? 'oprawa' : loadStylePreference(),
   )
@@ -375,34 +371,24 @@ function App() {
     commitLineup((current) => moveSlot(current, slotId, position))
   }
 
-  async function handleDownloadPng() {
+  async function handleDownloadPng(trigger: HTMLButtonElement) {
     if (isExporting) return
 
     setIsExporting(true)
-    setExportStatus(null)
+    const notices = feedback.current
     try {
       const pitchElement = pitchRef.current?.getSvgElement()
       if (!pitchElement) throw new Error('The pitch is not available.')
 
-      const omittedBadgeCount = await downloadLineupPng(
+      const result = await downloadLineupPng(
         lineup,
         pitchElement,
         lineupStyle,
       )
-      setExportStatus({
-        kind: 'success',
-        message:
-          omittedBadgeCount > 0
-            ? 'PNG downloaded. One or more badges could not be included.'
-            : 'PNG downloaded.',
-      })
+      if (notices === feedback.current) notices?.show(result, trigger)
     } catch (error) {
       console.error('PNG export failed.', error)
-      setExportStatus({
-        kind: 'error',
-        message:
-          'PNG could not be generated. Your lineup is unchanged; try again.',
-      })
+      if (notices === feedback.current) notices?.show(null, trigger)
     } finally {
       setIsExporting(false)
     }
@@ -416,7 +402,6 @@ function App() {
       Object.keys(lineup.positions).length > 0
 
     if (hasContent) {
-      setExportStatus(null)
       setShowNewLineupDialog(true)
       return
     }
@@ -429,7 +414,7 @@ function App() {
     setSelectedSlotId(null)
     setFormationUndo(null)
     setAnnouncement('')
-    setExportStatus(null)
+    feedback.current?.clear()
     selectionToRestore.current = null
     setShowNewLineupDialog(false)
   }
@@ -479,7 +464,7 @@ function App() {
         <button
           type="button"
           className="download-button"
-          onClick={() => void handleDownloadPng()}
+          onClick={(event) => void handleDownloadPng(event.currentTarget)}
           disabled={isExporting}
         >
           {isExporting ? (
@@ -493,15 +478,7 @@ function App() {
       {isExporting && !showNewLineupDialog && (
         <span className="visually-hidden" role="status">Preparing PNG</span>
       )}
-      {exportStatus && !showNewLineupDialog && (
-        <p
-          className={`export-status${exportStatus.kind === 'error' ? ' is-error' : ''}`}
-          role={exportStatus.kind === 'error' ? 'alert' : 'status'}
-          aria-live={exportStatus.kind === 'error' ? 'assertive' : 'polite'}
-        >
-          {exportStatus.message}
-        </p>
-      )}
+      {!showNewLineupDialog && <DownloadNotices ref={feedback} />}
 
       <main className="workspace">
         <div className="pitch-frame">
@@ -693,15 +670,7 @@ function App() {
         {isExporting && showNewLineupDialog && (
           <span className="visually-hidden" role="status">Preparing PNG</span>
         )}
-        {exportStatus && showNewLineupDialog && (
-          <p
-            className={`export-status${exportStatus.kind === 'error' ? ' is-error' : ''}`}
-            role={exportStatus.kind === 'error' ? 'alert' : 'status'}
-            aria-live={exportStatus.kind === 'error' ? 'assertive' : 'polite'}
-          >
-            {exportStatus.message}
-          </p>
-        )}
+        {showNewLineupDialog && <DownloadNotices ref={feedback} />}
         <div className="new-lineup-dialog-actions">
           <button
             type="button"
@@ -714,7 +683,7 @@ function App() {
           <button
             type="button"
             className="download-before-clear"
-            onClick={() => void handleDownloadPng()}
+            onClick={(event) => void handleDownloadPng(event.currentTarget)}
             disabled={isExporting}
           >
             {isExporting && (
