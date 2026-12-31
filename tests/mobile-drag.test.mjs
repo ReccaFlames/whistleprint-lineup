@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createServer } from 'vite'
 import { checkMobileDrag } from './mobile-drag.mjs'
 import { checkStyleSelector } from './style-selector.mjs'
-import { checkDownloadNotices } from './download-notices.mjs'
+import { checkDownloadNotices, checkPendingDownload } from './download-notices.mjs'
 
 // Playwright can live outside the project via NODE_PATH. See README.md.
 const require = createRequire(import.meta.url)
@@ -35,6 +35,7 @@ test('PNG download notices, style selection, dismissal and touch dragging from a
     hasTouch: true,
   })
   await checkDownloadNotices(page, server.resolvedUrls.local[0])
+  await checkPendingDownload(page, server.resolvedUrls.local[0])
   await checkStyleSelector(page, server.resolvedUrls.local[0])
   await checkMobileDrag(page, server.resolvedUrls.local[0])
 })

@@ -173,6 +173,7 @@ function App() {
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const activeDownload = useRef<HTMLButtonElement>(null)
   const feedback = useRef<DownloadFeedback>(null)
   const [lineupStyle, setLineupStyle] = useState<LineupStyle>(() =>
     isOprawaPreview ? 'oprawa' : loadStylePreference(),
@@ -371,11 +372,10 @@ function App() {
     commitLineup((current) => moveSlot(current, slotId, position))
   }
 
-  async function handleDownloadPng(trigger: HTMLButtonElement) {
+  async function handleDownloadPng() {
     if (isExporting) return
 
     setIsExporting(true)
-    const notices = feedback.current
     try {
       const pitchElement = pitchRef.current?.getSvgElement()
       if (!pitchElement) throw new Error('The pitch is not available.')
@@ -385,10 +385,10 @@ function App() {
         pitchElement,
         lineupStyle,
       )
-      if (notices === feedback.current) notices?.show(result, trigger)
+      if (activeDownload.current) feedback.current?.show(result, activeDownload.current)
     } catch (error) {
       console.error('PNG export failed.', error)
-      if (notices === feedback.current) notices?.show(null, trigger)
+      if (activeDownload.current) feedback.current?.show(null, activeDownload.current)
     } finally {
       setIsExporting(false)
     }
@@ -463,8 +463,9 @@ function App() {
         </div>
         <button
           type="button"
+          ref={!showNewLineupDialog ? activeDownload : null}
           className="download-button"
-          onClick={(event) => void handleDownloadPng(event.currentTarget)}
+          onClick={() => void handleDownloadPng()}
           disabled={isExporting}
         >
           {isExporting ? (
@@ -682,8 +683,9 @@ function App() {
           </button>
           <button
             type="button"
+            ref={showNewLineupDialog ? activeDownload : null}
             className="download-before-clear"
-            onClick={(event) => void handleDownloadPng(event.currentTarget)}
+            onClick={() => void handleDownloadPng()}
             disabled={isExporting}
           >
             {isExporting && (

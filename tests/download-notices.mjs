@@ -43,3 +43,40 @@ export async function checkDownloadNotices(page, url) {
   assert.equal(await cards.count(), 0)
   assert.equal(await title.inputValue(), 'Fourth')
 }
+
+// Hold the final canvas callback until the active download surface has changed.
+export async function checkPendingDownload(page, url) {
+  await page.goto(url, { waitUntil: 'networkidle' })
+  await page.locator('#lineup-title').fill('Pending')
+  const holdExport = () => page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+      window.finishExport = (fail) => {
+        delete window.finishExport
+        HTMLCanvasElement.prototype.toBlob = original
+        if (fail) callback(null)
+        else original.call(this, callback, ...args)
+      }
+    }
+  })
+  const main = page.locator('.download-button')
+  const dialog = page.locator('.new-lineup-dialog')
+  const inside = dialog.locator('.download-before-clear')
+  await holdExport()
+  await main.click()
+  await page.waitForFunction(() => window.finishExport !== undefined)
+  await page.locator('.app-shell').getByRole('button', { name: 'New lineup', exact: true }).click()
+  await dialog.waitFor()
+  await page.evaluate(() => window.finishExport(false))
+  await dialog.locator('[data-kind="success"] button').press('Enter')
+  assert.ok(await inside.evaluate((button) => button === document.activeElement))
+
+  await holdExport()
+  await inside.click()
+  await page.waitForFunction(() => window.finishExport !== undefined)
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'hidden' })
+  await page.evaluate(() => window.finishExport(true))
+  await page.locator('[data-kind="error"] button').press('Space')
+  assert.ok(await main.evaluate((button) => button === document.activeElement))
+}
