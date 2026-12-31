@@ -43,7 +43,7 @@ test('automatic kits follow the slot while overrides follow the player until res
 })
 
 test('all styles tint both slots and numbers contrast with the kit', () => {
-  for (const style of ['professional', 'uniwersum', 'oprawa']) {
+  for (const style of ['professional', 'uniwersum', 'oprawa', 'kartoflisko']) {
     for (const keeper of [false, true]) {
       for (const id of ['a', 'b', 'c', 'd']) {
         const svg = decodeURIComponent(coloredShirt(style, id, keeper, '#112233'))
@@ -68,4 +68,30 @@ test('manual colors round-trip and invalid draft colors are rejected', (t) => {
   assert.deepEqual(loadDraft().lineup, lineup)
   draft = draft.replace('#0aB123', 'url(external)')
   assert.equal(loadDraft().status, 'recovery-error')
+})
+
+test('Kartoflisko uses slot defaults without changing player data', async () => {
+  const { defaultColor } = await load('shirtColors')
+  const player = Object.freeze({ id: 'a', name: 'Riley' })
+  const color = (p, keeper) => shirtColor(p, keeper) ?? defaultColor('kartoflisko', keeper)
+  assert.equal(color(player, false), '#0048BD')
+  assert.equal(color(player, true), '#FFCE18')
+  const club = { ...player, badge: { category: 'club', id: 'arsenal' } }
+  assert.equal(color(club, true), '#999FA7')
+  assert.equal(color({ ...club, shirtColor: '#123456' }, true), '#123456')
+})
+
+test('Kartoflisko persists and invalid style preferences fall back to Professional', async (t) => {
+  const { loadStylePreference, saveStylePreference } = await load('stylePreference')
+  let saved = null
+  globalThis.window = { localStorage: {
+    getItem: () => saved,
+    setItem: (_, value) => { saved = value },
+  } }
+  t.after(() => { delete globalThis.window })
+  assert.equal(loadStylePreference(), 'professional')
+  assert.ok(saveStylePreference('kartoflisko'))
+  assert.equal(loadStylePreference(), 'kartoflisko')
+  saved = 'unknown'
+  assert.equal(loadStylePreference(), 'professional')
 })

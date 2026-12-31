@@ -23,8 +23,9 @@ async function thumbnail(file: File) {
   }
 }
 
-export function PlayerMarker({ player, onChange }: {
+export function PlayerMarker({ player, onChange, kitLabel = 'Shirt' }: {
   player: Player
+  kitLabel?: string
   onChange: (marker: Player['marker']) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
@@ -66,7 +67,7 @@ export function PlayerMarker({ player, onChange }: {
                 else onChange(mode === 'badge' ? 'badge' : undefined)
               }}
             >
-              {mode === 'shirt' ? 'Shirt' : mode === 'badge' ? 'Badge / flag'
+              {mode === 'shirt' ? kitLabel : mode === 'badge' ? 'Badge / flag'
                 : active ? 'Replace…' : 'Image…'}
             </button>
           )

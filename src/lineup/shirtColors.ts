@@ -54,7 +54,16 @@ export function shirtColor(player: Player, goalkeeper: boolean) {
   return Object.hasOwn(kits, id) ? kits[id][goalkeeper ? 1 : 0] : undefined
 }
 
+export const SACK_COLORS = {
+  Blue: '#0048BD',
+  Red: '#DA2635',
+  Yellow: '#FFCE18',
+  Green: '#14964D',
+  White: '#F6F1E7',
+} as const
+
 export function defaultColor(style: LineupStyle, goalkeeper: boolean) {
+  if (style === 'kartoflisko') return goalkeeper ? SACK_COLORS.Yellow : SACK_COLORS.Blue
   if (style === 'oprawa') return goalkeeper ? '#E7B45A' : '#D42C1A'
   if (style === 'uniwersum') return goalkeeper ? '#FFE817' : '#FFFEFC'
   return goalkeeper ? '#FFD34A' : '#FFFCF2'

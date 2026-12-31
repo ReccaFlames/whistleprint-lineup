@@ -1,6 +1,6 @@
 import { LoadingMark } from '../whistleprint-loader'
 import { PlayerMarker } from './PlayerMarker'
-import { defaultColor, shirtColor } from './shirtColors'
+import { defaultColor, shirtColor, SACK_COLORS } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
 import { useState, type ChangeEvent } from 'react'
 import {
@@ -61,6 +61,7 @@ export function PlayerEditor({
   onNext,
   onClose,
 }: PlayerEditorProps) {
+  const kitLabel = lineupStyle === 'kartoflisko' ? 'Sack' : 'Shirt'
   const [name, setName] = useState(player?.name ?? '')
   const [number, setNumber] = useState(player?.number ?? '')
   const [swapTargetId, setSwapTargetId] = useState('')
@@ -164,12 +165,12 @@ export function PlayerEditor({
       </div>
 
       {player && (
-        <PlayerMarker key={player.id} player={player} onChange={onMarkerChange} />
+        <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
       )}
 
       {player && !player.marker && (
         <div className="shirt-color">
-          <label htmlFor="shirt-color">Shirt color</label>
+          <label htmlFor="shirt-color">{kitLabel} color</label>
           <input
             id="shirt-color"
             type="color"
@@ -182,11 +183,25 @@ export function PlayerEditor({
           <button
             type="button"
             aria-pressed={!player.shirtColor}
-            aria-label="Automatic shirt color"
+            aria-label={`Automatic ${kitLabel.toLowerCase()} color`}
             onClick={() => onShirtColorChange(undefined)}
           >
             Auto
           </button>
+          {lineupStyle === 'kartoflisko' && (
+            <div className="sack-colors" role="group" aria-label="Sack presets">
+              {Object.entries(SACK_COLORS).map(([name, color]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={name}
+                  aria-pressed={player.shirtColor?.toUpperCase() === color}
+                  style={{ backgroundColor: color }}
+                  onClick={() => onShirtColorChange(color)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

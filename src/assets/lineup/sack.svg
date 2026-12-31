@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+  <defs>
+    <pattern id="mesh" patternUnits="userSpaceOnUse" width="6" height="7">
+      <path d="M0 0L6 7M6 0L0 7" stroke="#fff4cd" stroke-opacity=".48" stroke-width=".8"/>
+      <path d="M0 1L6 8M6 1L0 8" stroke="#18110a" stroke-opacity=".55" stroke-width=".8"/>
+    </pattern>
+    <radialGradient id="shade" cx=".38" cy=".35" r=".7">
+      <stop stop-color="white" stop-opacity=".2"/>
+      <stop offset=".52" stop-opacity="0"/>
+      <stop offset="1" stop-opacity=".64"/>
+    </radialGradient>
+    <path id="bag" d="M43 23Q21 13 32 6Q38 3 43 7Q48 -2 57 5Q72 1 71 11L57 23C77 30 88 53 86 76Q92 82 88 95Q103 114 87 117H13Q-1 116 10 101Q5 91 13 79C10 55 21 32 43 23Z"/>
+  </defs>
+  <use href="#bag" fill="#0048BD" stroke="#fff6da" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M44 25Q30 48 32 116M50 24V116M56 25Q70 48 68 116" fill="none" stroke="#bc3734" stroke-width="6" opacity=".8"/>
+  <use href="#bag" fill="url(#shade)"/>
+  <use href="#bag" fill="url(#mesh)"/>
+  <path d="M40 23L60 22M40 20L59 24" stroke="#392815" stroke-width="4" stroke-linecap="round"/>
+  <path d="M40 22L60 21M40 19L59 23" stroke="#ebc384" stroke-width="2" stroke-linecap="round"/>
+  <path d="M44 8L48 19M59 6L53 19M22 76L14 95M83 99L73 85" stroke="#11192e" stroke-width="3" opacity=".5"/>
+</svg>

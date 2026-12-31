@@ -40,6 +40,7 @@ const INLINE_STYLE_PROPERTIES = [
   'stroke-linejoin',
   'stroke-opacity',
   'stroke-width',
+  'paint-order',
   'opacity',
   'font-family',
   'font-size',
@@ -252,7 +253,7 @@ function preparePitchClone(
         `translate(${position.x * 4} ${position.y * 5})`,
       )
       // Custom and badge kits already use the unselected artwork.
-      if (!marker.querySelector('.player-replacement') &&
+      if (style !== 'kartoflisko' && !marker.querySelector('.player-replacement') &&
           !shirtColor(lineup.players[slotId], slotId === 'gk')) {
         marker
           .querySelector<SVGImageElement>(

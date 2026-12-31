@@ -6,7 +6,7 @@ export async function checkMobileDrag(page, url) {
   const session = await page.context().newCDPSession(page)
   const key = 'whistleprint.lineup.v1'
   await page.goto(url)
-  for (const style of ['professional', 'uniwersum', 'oprawa']) {
+  for (const style of ['professional', 'uniwersum', 'oprawa', 'kartoflisko']) {
     for (const selector of ['.player-shirt, .oprawa-pennant', '.player-nameplate']) {
       await page.evaluate(({ style, key }) => {
         localStorage.setItem('whistleprint.lineup.style.v1', style)
