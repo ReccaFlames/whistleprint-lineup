@@ -76,7 +76,7 @@ function parseDraft(value: unknown): Lineup | null {
     !hasOnlyKeys(value, ['version', 'lineup']) ||
     (value.version !== 1 && value.version !== DRAFT_VERSION) ||
     !isRecord(value.lineup) ||
-    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions']) ||
+    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions', 'captainId']) ||
     typeof value.lineup.title !== 'string' ||
     typeof value.lineup.formation !== 'string' ||
     !isFormationId(value.lineup.formation)
@@ -93,6 +93,16 @@ function parseDraft(value: unknown): Lineup | null {
     formation: value.lineup.formation,
     players,
     positions,
+  }
+
+  const { captainId } = value.lineup
+  if (captainId !== undefined) {
+    if (
+      value.version === 1 ||
+      typeof captainId !== 'string' ||
+      !Object.values(players).some((player) => player.id === captainId)
+    ) return null
+    lineup.captainId = captainId
   }
 
   for (const slotId of SLOT_IDS) {

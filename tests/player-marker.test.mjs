@@ -7,9 +7,52 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false },
 })
 after(() => server.close())
-const { createEmptyLineup, updatePlayerMarker, updatePlayerBadge, swapPlayers } =
+const { createEmptyLineup, updatePlayerMarker, updatePlayerBadge, swapPlayers, toggleCaptain, clearPlayer } =
   await server.ssrLoadModule('/src/lineup/model.ts')
 const { loadDraft, saveDraft } = await server.ssrLoadModule('/src/lineup/storage.ts')
+
+test('the captain follows the player and can be reassigned or cleared', () => {
+  const xi = createEmptyLineup()
+  xi.players.lb = { id: 'a', name: 'Alex' }
+  xi.players.gk = { id: 'b', name: 'Alex' }
+  assert.equal(toggleCaptain(xi, 'st'), xi)
+  const chosen = toggleCaptain(xi, 'lb')
+  assert.equal(chosen.captainId, 'a')
+  assert.equal(xi.captainId, undefined)
+  const swapped = swapPlayers(chosen, 'lb', 'gk')
+  assert.equal(swapped.captainId, swapped.players.gk.id)
+  const moved = swapPlayers(swapped, 'gk', 'st')
+  assert.equal(moved.captainId, moved.players.st.id)
+  const transferred = toggleCaptain(moved, 'lb')
+  assert.equal(transferred.captainId, 'b')
+  assert.equal(clearPlayer(transferred, 'st').captainId, 'b')
+  assert.equal(clearPlayer(transferred, 'lb').captainId, undefined)
+  assert.deepEqual(toggleCaptain(transferred, 'lb').players, moved.players)
+  assert.equal(toggleCaptain(transferred, 'lb').captainId, undefined)
+})
+
+test('drafts restore an optional captain only when that player exists', (t) => {
+  const key = 'whistleprint.lineup.v1'
+  const data = new Map()
+  globalThis.window = { localStorage: {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  } }
+  t.after(() => { delete globalThis.window })
+  const lineup = createEmptyLineup()
+  lineup.players.st = { id: 'a', name: 'Alex' }
+  for (const version of [1, 2]) {
+    data.set(key, JSON.stringify({ version, lineup }))
+    assert.deepEqual(loadDraft().lineup, lineup)
+  }
+  const marked = { ...lineup, captainId: 'a' }
+  assert.ok(saveDraft(marked))
+  assert.deepEqual(loadDraft().lineup, marked)
+  for (const captainId of ['unknown', 1, null]) {
+    data.set(key, JSON.stringify({ version: 2, lineup: { ...lineup, captainId } }))
+    assert.equal(loadDraft().status, 'recovery-error')
+  }
+})
 
 test('a badge marker follows its player and removing the badge restores the shirt', () => {
   const xi = createEmptyLineup()

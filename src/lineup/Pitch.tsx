@@ -537,6 +537,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
       )}
       {getFormationSlots(lineup.formation).map((slot) => {
         const player = lineup.players[slot.id]
+        const captain = player && player.id === lineup.captainId
         const selected = selectedSlotId === slot.id
         const dragging = dragView?.sourceSlotId === slot.id
         const dropTarget = dragView?.targetSlotId === slot.id
@@ -649,7 +650,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             role="button"
             aria-label={
               player
-                ? `${slot.name}: ${player.name}${player.number ? `, number ${player.number}` : ''}${badgeReference ? `, ${badgeReference.name} badge` : ''}`
+                ? `${slot.name}: ${player.name}${captain ? ', captain' : ''}${player.number ? `, number ${player.number}` : ''}${badgeReference ? `, ${badgeReference.name} badge` : ''}`
                 : `${slot.name}: vacant`
             }
             aria-pressed={selected}
@@ -982,9 +983,35 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 </>
               )
             )}
+            {captain && <CaptainMark style={style} />}
           </g>
         )
       })}
     </svg>
   )
 })
+
+// The PNG uses this same SVG. Draw the C as a path so it fits in every typeface.
+function CaptainMark({ style }: { style: LineupStyle }) {
+  return (
+    <g
+      className="captain-mark"
+      aria-hidden="true"
+      pointerEvents="none"
+      transform={style === 'oprawa' ? 'translate(24 -26)' : 'translate(25 -31)'}
+      fill="#ffda48"
+      stroke="#12221c"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    >
+      {style === 'oprawa' ? (
+        <rect x="-9" y="-8" width="18" height="16" transform="rotate(-8)" fill="#f6e8cc" />
+      ) : style === 'uniwersum' ? (
+        <path d="M0 -11 4 -8 9 -8 9 -3 12 1 8 5 7 10 2 9 -3 11 -6 7 -11 5 -9 0 -11 -5 -6 -7 -4 -11Z" />
+      ) : (
+        <circle r="9" />
+      )}
+      <path d="M3 -3.5a4.6 4.6 0 1 0 0 7" fill="none" strokeWidth="2.6" strokeLinecap="round" />
+    </g>
+  )
+}

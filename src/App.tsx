@@ -27,6 +27,7 @@ import {
   resetPositions,
   restoreFormation,
   swapPlayers,
+  toggleCaptain,
   updatePlayerBadge,
   updatePlayerMarker,
   updateShirtColor,
@@ -570,6 +571,10 @@ function App() {
                   key={selectedSlotId}
                   slot={selectedSlot}
                   player={selectedPlayer}
+                  captain={Boolean(selectedPlayer && selectedPlayer.id === lineup.captainId)}
+                  onToggleCaptain={() =>
+                    commitLineup((current) => toggleCaptain(current, selectedSlotId))
+                  }
                   clubCatalog={clubCatalog}
                   clubCatalogStatus={clubCatalogStatus}
                   swapOptions={swapOptions}
