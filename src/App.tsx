@@ -51,13 +51,108 @@ import {
   type LineupStyleIcon,
 } from './lineup/stylePreference'
 import { OPRAWA_ASSETS, UNIWER_ASSETS, sackIcon } from './lineup/styleAssets'
+import shirtIcon from './assets/icons/shirt.svg'
 import flagIcon from './assets/icons/flag.svg'
 
 const STYLE_OPTION_ICONS: Record<LineupStyleIcon, string> = {
-  pitch: UNIWER_ASSETS.icons.pitch,
+  pitch: shirtIcon,
   star: UNIWER_ASSETS.icons.star,
   flag: flagIcon,
   sack: sackIcon,
+}
+
+function StyleSelector({ options, value, onChange }: {
+  options: readonly (typeof LINEUP_STYLE_OPTIONS)[number][]
+  value: LineupStyle
+  onChange: (style: LineupStyle) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const selected = options.find((option) => option.id === value) ?? options[0]
+
+  useEffect(() => {
+    if (!open) return
+    menu.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus()
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !trigger.current?.parentElement?.contains(event.target)) {
+        setOpen(false)
+      }
+    }
+    function resize() {
+      if (!trigger.current?.offsetWidth) setOpen(false)
+    }
+    document.addEventListener('pointerdown', dismiss)
+    window.addEventListener('resize', resize)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      window.removeEventListener('resize', resize)
+    }
+  }, [open])
+
+  function close() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      close()
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (!open) return setOpen(true)
+      const rows = Array.from(menu.current!.querySelectorAll('button'))
+      const index = rows.indexOf(event.target as HTMLButtonElement)
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      rows[(index + step + rows.length) % rows.length].focus()
+    }
+  }
+
+  return (
+    <>
+      <fieldset className="style-selector">
+        <legend className="visually-hidden">Lineup style</legend>
+        {options.map((style) => (
+          <label className={value === style.id ? 'style-option is-active' : 'style-option'} key={style.id}>
+            <input type="radio" name="lineup-style" value={style.id}
+              checked={value === style.id} onChange={() => onChange(style.id)} />
+            <img src={STYLE_OPTION_ICONS[style.icon]} alt="" />
+            <span>{style.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="style-dropdown" onKeyDown={navigate}
+        onMouseDown={(event) => { if (open) event.preventDefault() }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+        }}>
+        <button ref={trigger} type="button" className="style-option"
+          aria-label={`Lineup style, ${selected.label}`} aria-haspopup="menu"
+          aria-expanded={open} onClick={() => setOpen(!open)}>
+          <img src={STYLE_OPTION_ICONS[selected.icon]} alt="" />
+          {selected.label}
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m5 8 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </button>
+        {open && (
+          <div role="menu" aria-label="Lineup style" ref={menu}>
+            {options.map((style) => (
+              <button key={style.id} type="button" role="menuitemradio" tabIndex={-1}
+                aria-checked={value === style.id}
+                className={value === style.id ? 'style-option is-active' : 'style-option'}
+                onClick={() => { onChange(style.id); close() }}>
+                <img src={STYLE_OPTION_ICONS[style.icon]} alt="" />
+                {style.label}
+                {value === style.id && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  )
 }
 
 type ExportStatus = {
@@ -369,41 +464,7 @@ function App() {
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
         <div className="style-preference-control">
-          <fieldset
-            className="style-selector"
-            data-option-count={styleOptions.length}
-          >
-            <legend className="visually-hidden">Lineup style</legend>
-            {styleOptions.map((style) => {
-              const isActive = lineupStyle === style.id
-              return (
-                <label
-                  key={style.id}
-                  className={
-                    isActive ? 'style-option is-active' : 'style-option'
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="lineup-style"
-                    value={style.id}
-                    checked={isActive}
-                    onChange={() => handleStyleChange(style.id)}
-                  />
-                  <img
-                    src={
-                      isActive && style.icon !== 'flag'
-                        ? UNIWER_ASSETS.icons.check
-                        : STYLE_OPTION_ICONS[style.icon]
-                    }
-                    alt=""
-                    aria-hidden="true"
-                  />
-                  <span>{style.label}</span>
-                </label>
-              )
-            })}
-          </fieldset>
+          <StyleSelector options={styleOptions} value={lineupStyle} onChange={handleStyleChange} />
           {stylePreferenceUnavailable && (
             <span
               className="style-preference-warning"

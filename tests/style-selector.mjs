@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict'
+
+export async function checkStyleSelector(page, url) {
+  await page.goto(url)
+  const trigger = page.getByRole('button', { name: /^Lineup style/ })
+  const menu = page.getByRole('menu')
+  const shell = page.locator('.app-shell')
+  await trigger.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  assert.equal(await menu.count(), 0)
+  assert.equal(await shell.getAttribute('data-style'), 'professional')
+  assert.ok(await trigger.evaluate((el) => el === document.activeElement))
+  await trigger.tap()
+  await page.locator('.brand-logo').tap()
+  assert.equal(await menu.count(), 0)
+  await trigger.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  assert.equal(await shell.getAttribute('data-style'), 'uniwersum')
+  assert.ok(await trigger.evaluate((el) => el === document.activeElement))
+  await trigger.tap()
+  await page.getByRole('menuitemradio', { name: 'Oprawa' }).tap()
+  await page.reload()
+  assert.equal(await shell.getAttribute('data-style'), 'oprawa')
+  await page.evaluate(() => localStorage.removeItem('whistleprint.lineup.style.v1'))
+}

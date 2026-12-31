@@ -1,6 +1,6 @@
 import type { LineupStyle } from './stylePreference'
 
-export { default as sackIcon } from '../assets/lineup/sack.svg'
+export { default as sackIcon } from '../assets/icons/sack.svg'
 export { default as muddyPitch } from '../assets/lineup/kartoflisko.webp'
 
 function styleAsset(style: LineupStyle, path: string) {
