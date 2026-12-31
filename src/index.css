@@ -135,3 +135,14 @@ button {
     background-image: none;
   }
 }
+
+:root:has(.app-shell[data-style="kartoflisko"]) {
+  color-scheme: dark;
+  --page: #12221c;
+  --surface: #1c3328;
+  --ink: #f4efe6;
+  --muted: #b8c2bc;
+  --rule: #3a4d44;
+  --field: #c9cdc4;
+  --accent-text: #ff7a59;
+}

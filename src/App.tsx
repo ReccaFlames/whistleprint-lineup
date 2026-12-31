@@ -50,13 +50,14 @@ import {
   type LineupStyle,
   type LineupStyleIcon,
 } from './lineup/stylePreference'
-import { OPRAWA_ASSETS, UNIWER_ASSETS } from './lineup/styleAssets'
+import { OPRAWA_ASSETS, UNIWER_ASSETS, sackIcon } from './lineup/styleAssets'
 import flagIcon from './assets/icons/flag.svg'
 
 const STYLE_OPTION_ICONS: Record<LineupStyleIcon, string> = {
   pitch: UNIWER_ASSETS.icons.pitch,
   star: UNIWER_ASSETS.icons.star,
   flag: flagIcon,
+  sack: sackIcon,
 }
 
 type ExportStatus = {
@@ -360,7 +361,7 @@ function App() {
       <header className="app-header">
         <picture className="brand-logo">
           <source media="(max-width: 359px)" srcSet={compactMark} />
-          {lineupStyle === 'oprawa' ? (
+          {lineupStyle === 'oprawa' || lineupStyle === 'kartoflisko' ? (
             <source srcSet={darkLogo} />
           ) : lineupStyle === 'uniwersum' ? null : (
             <source media="(prefers-color-scheme: dark)" srcSet={darkLogo} />

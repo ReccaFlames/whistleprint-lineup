@@ -8,14 +8,14 @@ import {
   type PointerEvent,
 } from 'react'
 import { coloredShirt } from './shirtArtwork'
-import { numberColor, shirtColor } from './shirtColors'
+import { defaultColor, numberColor, shirtColor } from './shirtColors'
 import grassTexture from '../assets/lineup/pitch.png'
 import outfieldShirt from '../assets/lineup/shirt.svg'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
 import selectedShirt from '../assets/lineup/shirt-selected.svg'
 import darkLogo from '../assets/brand/whistleprint-logo-dark.svg'
 import { findBadge, type BadgeCatalogEntry } from './badges'
-import { getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAssets'
+import { muddyPitch, getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAssets'
 import type { LineupStyle } from './stylePreference'
 import {
   fromOprawaViewBoxPosition,
@@ -457,7 +457,15 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         Drag players to move them. Drop on another position to swap. Focus a
         player and use the arrow keys to nudge; hold Shift for larger steps.
       </desc>
-      {style === 'uniwersum' ? (
+      {style === 'kartoflisko' ? (
+        <image
+          className="pitch-texture"
+          href={muddyPitch}
+          width="400"
+          height="500"
+          aria-hidden="true"
+        />
+      ) : style === 'uniwersum' ? (
         <image
           className="uniwersum-pitch-art"
           href={UNIWER_ASSETS.pitch}
@@ -558,11 +566,17 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           ? dragView.position
           : getSlotPosition(lineup, slot.id)
         const viewBoxPosition = { x: position.x * 4, y: position.y * 5 }
-        const color = player && shirtColor(player, slot.id === 'gk')
+        const sack = style === 'kartoflisko'
+        const keeper = slot.id === 'gk'
+        const color = player && (shirtColor(player, keeper) ??
+          (sack ? defaultColor(style, keeper) : undefined))
         const customShirt = player && color
           ? coloredShirt(style, player.id, slot.id === 'gk', color)
           : undefined
-        const ink = color ? { fill: numberColor(color), stroke: 'none' } : undefined
+        const ink = color ? {
+          fill: numberColor(color),
+          stroke: sack ? (numberColor(color) === '#FFFFFF' ? '#111827' : '#FFF8DD') : 'none',
+        } : undefined
         const shirt = selected
           ? selectedShirt
           : slot.id === 'gk'
@@ -600,7 +614,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
               : displayName(player.name, Boolean(badge))
           : null
         const badgeTextX =
-          style === 'professional' && badge && fittedName
+          (style === 'professional' || sack) && badge && fittedName
             ? -(
                 BADGE_TEXT_OFFSET +
                 Array.from(fittedName.text).length *
@@ -611,7 +625,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
               BADGE_TEXT_OFFSET
             : 0
         const badgeImageX =
-          style === 'professional' && badge
+          (style === 'professional' || sack) && badge
             ? badgeTextX - BADGE_TEXT_OFFSET
             : -34
         const uniwersumLabelWidth = fittedName?.plateWidth ?? 170
@@ -848,14 +862,14 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                   className="player-shirt"
                   href={customShirt ?? shirt}
                   x="-32"
-                  y="-42"
+                  y={sack && !replacement ? -49 : -42}
                   width="64"
-                  height="51.66"
+                  height={sack && !replacement ? 63 : 51.66}
                   {...replacementProps}
                   aria-hidden="true"
                 />
                 {!replacement && player.number && (
-                  <text className="shirt-number" style={ink} x="0" y="2" aria-hidden="true">
+                  <text className="shirt-number" style={ink} x="0" y={sack ? -3 : 2} aria-hidden="true">
                     {player.number}
                   </text>
                 )}

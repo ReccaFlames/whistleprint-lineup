@@ -1703,3 +1703,88 @@
     stroke: Highlight;
   }
 }
+
+/* Keep four choices visible even when the editor uses a display font. */
+@media (min-width: 960px) {
+  .app-header:has([data-option-count="4"]) {
+    grid-template-columns: minmax(200px, 272px) minmax(510px, 1fr) auto;
+  }
+}
+
+.app-shell .style-selector[data-option-count="4"] .style-option {
+  padding-inline: 3px;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.app-shell[data-style="uniwersum"] .style-selector[data-option-count="4"] .style-option {
+  font-size: 20px;
+}
+
+@media (max-width: 959px) {
+  .app-shell .style-selector[data-option-count="4"] {
+    max-width: 510px;
+  }
+
+  .app-shell .style-selector[data-option-count="4"] .style-option {
+    font-size: clamp(11px, 3.2vw, 14px);
+    padding-inline: 1px;
+  }
+
+  .app-shell[data-style="uniwersum"] .style-selector[data-option-count="4"] .style-option {
+    font-size: clamp(14px, 4.3vw, 20px);
+  }
+
+  .app-shell .style-selector[data-option-count="4"] .style-option img {
+    display: none;
+  }
+}
+
+.app-shell[data-style="kartoflisko"] .style-option img {
+  filter: brightness(0) invert(1);
+}
+
+.app-shell[data-style="kartoflisko"] .style-option.is-active {
+  background: var(--ink);
+  color: var(--page);
+}
+
+.app-shell[data-style="kartoflisko"] .style-option.is-active img {
+  filter: brightness(0);
+}
+
+.pitch--kartoflisko .shirt-number {
+  font-size: 24px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  stroke-width: 3px;
+}
+
+.pitch--kartoflisko .player-nameplate {
+  fill: #101914;
+  stroke-width: 1.5;
+}
+
+.app-shell[data-style="kartoflisko"] .shirt-color {
+  flex-wrap: wrap;
+}
+
+.sack-colors {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+}
+
+.sack-colors button {
+  width: 44px;
+  border-radius: 50%;
+  border-color: var(--ink);
+}
+
+.sack-colors button[aria-pressed="true"]::after {
+  content: "✓";
+  color: white;
+  background: #12221c;
+  padding: 2px 5px;
+  border-radius: 50%;
+}
