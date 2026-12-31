@@ -25,6 +25,8 @@ type SwapOption = {
 type PlayerEditorProps = {
   slot: SlotDefinition
   player: Player | undefined
+  captain: boolean
+  onToggleCaptain: () => void
   clubCatalog: readonly BadgeCatalogEntry[]
   clubCatalogStatus: ClubCatalogStatus
   swapOptions: SwapOption[]
@@ -45,6 +47,8 @@ type PlayerEditorProps = {
 export function PlayerEditor({
   slot,
   player,
+  captain,
+  onToggleCaptain,
   clubCatalog,
   clubCatalogStatus,
   swapOptions,
@@ -165,7 +169,13 @@ export function PlayerEditor({
       </div>
 
       {player && (
-        <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
+        <>
+          <label className="captain-toggle">
+            <input type="checkbox" checked={captain} onChange={onToggleCaptain} />
+            Captain
+          </label>
+          <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
+        </>
       )}
 
       {player && !player.marker && (

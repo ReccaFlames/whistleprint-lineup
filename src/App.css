@@ -524,6 +524,24 @@
   font-size: 18px;
 }
 
+.captain-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin-top: 4px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.captain-toggle input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
 .marker-picker {
   margin-top: 12px;
 }

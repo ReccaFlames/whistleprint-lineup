@@ -160,6 +160,7 @@ export type BadgeReference = {
 export type Lineup = {
   title: string
   formation: FormationId
+  captainId?: string
   players: Partial<Record<SlotId, Player>>
   positions: Partial<Record<SlotId, PitchPosition>>
 }
@@ -275,12 +276,23 @@ export function updatePlayerBadge(
   }
 }
 
-export function clearPlayer(lineup: Lineup, slotId: SlotId): Lineup {
-  if (!lineup.players[slotId]) return lineup
+export function toggleCaptain(lineup: Lineup, slotId: SlotId): Lineup {
+  const player = lineup.players[slotId]
+  if (!player) return lineup
+  const updated = { ...lineup }
+  if (player.id === lineup.captainId) delete updated.captainId
+  else updated.captainId = player.id
+  return updated
+}
 
-  const players = { ...lineup.players }
-  delete players[slotId]
-  return { ...lineup, players }
+export function clearPlayer(lineup: Lineup, slotId: SlotId): Lineup {
+  const player = lineup.players[slotId]
+  if (!player) return lineup
+
+  const updated = { ...lineup, players: { ...lineup.players } }
+  delete updated.players[slotId]
+  if (player.id === lineup.captainId) delete updated.captainId
+  return updated
 }
 
 export function swapPlayers(
