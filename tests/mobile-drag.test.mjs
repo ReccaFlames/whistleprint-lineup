@@ -3,6 +3,7 @@ import test from 'node:test'
 import { createServer } from 'vite'
 import { checkMobileDrag } from './mobile-drag.mjs'
 import { checkStyleSelector } from './style-selector.mjs'
+import { checkDownloadNotices, checkPendingDownload } from './download-notices.mjs'
 
 // Playwright can live outside the project via NODE_PATH. See README.md.
 const require = createRequire(import.meta.url)
@@ -16,7 +17,7 @@ try {
   skip = 'Playwright unavailable. See README.md for the mobile drag check.'
 }
 
-test('style selection, dismissal and touch dragging from artwork and nameplates in all four styles', { skip }, async (t) => {
+test('PNG download notices, style selection, dismissal and touch dragging from artwork and nameplates in all four styles', { skip }, async (t) => {
   const { chromium } = require('playwright')
   const server = await createServer({
     logLevel: 'error',
@@ -33,6 +34,8 @@ test('style selection, dismissal and touch dragging from artwork and nameplates 
     isMobile: true,
     hasTouch: true,
   })
+  await checkDownloadNotices(page, server.resolvedUrls.local[0])
+  await checkPendingDownload(page, server.resolvedUrls.local[0])
   await checkStyleSelector(page, server.resolvedUrls.local[0])
   await checkMobileDrag(page, server.resolvedUrls.local[0])
 })

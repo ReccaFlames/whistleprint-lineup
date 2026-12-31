@@ -191,7 +191,7 @@ export async function downloadLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
-): Promise<number> {
+) {
   const { blob, omittedBadgeCount } = await createLineupPng(
     lineup,
     pitchElement,
@@ -214,7 +214,7 @@ export async function downloadLineupPng(
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
   }
 
-  return omittedBadgeCount
+  return { filename: link.download, omittedBadgeCount }
 }
 
 function preparePitchClone(
