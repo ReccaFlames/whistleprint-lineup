@@ -995,7 +995,8 @@
 }
 
 .app-shell[data-style="uniwersum"] .style-option.is-active {
-  background: #ffe568;
+  background: url("/styles/uniwersum/ui/highlight.svg") center / 100% 100%
+    no-repeat;
   color: #101a50;
 }
 
