@@ -6,6 +6,7 @@ import darkLogo from './assets/brand/whistleprint-logo-dark.svg'
 import compactMark from './assets/brand/whistleprint-mark.svg'
 import { Pitch, type PitchHandle } from './lineup/Pitch'
 import { defaultColor, type TeamColors } from './lineup/shirtColors'
+import { useRecentBadges } from './lineup/recentBadges'
 import { PlayerEditor } from './lineup/PlayerEditor'
 import {
   loadClubCatalog,
@@ -189,6 +190,7 @@ function App() {
   )
   const [stylePreferenceUnavailable, setStylePreferenceUnavailable] =
     useState(false)
+  const recents = useRecentBadges()
   const [clubCatalog, setClubCatalog] = useState<
     readonly BadgeCatalogEntry[]
   >([])
@@ -339,6 +341,7 @@ function App() {
     slotId: SlotId,
     badge: BadgeReference | undefined,
   ) {
+    if (badge) recents.remember(badge)
     commitLineup((current) => updatePlayerBadge(current, slotId, badge))
   }
 
@@ -717,6 +720,8 @@ function App() {
                   availableBadge={availableBadge}
                   clubCatalog={clubCatalog}
                   clubCatalogStatus={clubCatalogStatus}
+                  recentIds={recents.ids}
+                  onClearRecents={recents.clear}
                   swapOptions={swapOptions}
                   assignments={assignments}
                   complete={assignments.length === formationSlots.length}

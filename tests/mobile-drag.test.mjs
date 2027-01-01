@@ -6,6 +6,7 @@ import { checkStyleSelector } from './style-selector.mjs'
 import { checkDownloadNotices, checkPendingDownload } from './download-notices.mjs'
 import { checkImageActions } from './image-actions.mjs'
 import { checkLineupProgress } from './lineup-progress.mjs'
+import { checkRecentBadges } from './recent-badges.mjs'
 import { checkPlayerEntry } from './player-entry.mjs'
 
 // Playwright can live outside the project via NODE_PATH. See README.md.
@@ -45,6 +46,12 @@ test('copy and share, player entry, PNG download notices, style selection, dismi
   await checkPendingDownload(page, server.resolvedUrls.local[0])
   await checkStyleSelector(page, server.resolvedUrls.local[0])
   await checkMobileDrag(page, server.resolvedUrls.local[0])
+  const badgePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
+  await checkRecentBadges(badgePage, server.resolvedUrls.local[0])
   const sharingPage = await browser.newPage({ hasTouch: true })
   await checkImageActions(sharingPage, server.resolvedUrls.local[0])
 })
