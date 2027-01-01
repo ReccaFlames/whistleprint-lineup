@@ -39,8 +39,10 @@ import {
 type PitchProps = {
   lineup: Lineup
   style: LineupStyle
+  availableBadge: (badge: BadgeCatalogEntry | undefined) => BadgeCatalogEntry | undefined
   clubCatalog: readonly BadgeCatalogEntry[]
   selectedSlotId: SlotId | null
+  onBadgeError: (image: string) => void
   onSelectSlot: (slotId: SlotId) => void
   onMoveSlot: (slotId: SlotId, position: PitchPosition) => void
   onSwapSlots: (sourceSlotId: SlotId, targetSlotId: SlotId) => void
@@ -86,6 +88,8 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
     lineup,
     style,
     clubCatalog,
+    availableBadge,
+    onBadgeError,
     selectedSlotId,
     onSelectSlot,
     onMoveSlot,
@@ -98,9 +102,6 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   const dragRef = useRef<DragState | null>(null)
   const suppressClickRef = useRef(false)
   const [dragView, setDragView] = useState<DragView | null>(null)
-  const [failedBadgeIds, setFailedBadgeIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  )
   const fontReady = useLabelFonts(style)
 
   useEffect(() => {
@@ -413,24 +414,18 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const dragging = dragView?.sourceSlotId === slot.id
         const dropTarget = dragView?.targetSlotId === slot.id
         const badgeReference = findBadge(player?.badge, clubCatalog)
-        const badgeKey = badgeReference
-          ? `${badgeReference.category}:${badgeReference.id}`
-          : ''
-        const availableBadge =
-          badgeReference && !failedBadgeIds.has(badgeKey)
-            ? badgeReference
-            : undefined
+        const loadedBadge = availableBadge(badgeReference)
         const replacement = player?.marker === 'badge'
-          ? availableBadge?.image
+          ? loadedBadge?.image
           : player?.marker?.src
-        const badge = replacement ? undefined : availableBadge
+        const badge = replacement ? undefined : loadedBadge
         const replacementProps = replacement ? {
           className: 'player-replacement',
           href: replacement,
           preserveAspectRatio: 'xMidYMid meet',
           onError: () => {
             if (player?.marker === 'badge') {
-              setFailedBadgeIds((current) => new Set(current).add(badgeKey))
+              onBadgeError(replacement)
             }
           },
         } : undefined
@@ -583,11 +578,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                     height="8"
                     preserveAspectRatio="xMidYMid meet"
                     aria-hidden="true"
-                    onError={() => {
-                      setFailedBadgeIds((current) =>
-                        new Set(current).add(badgeKey),
-                      )
-                    }}
+                    onError={() => onBadgeError(badge.image)}
                   />
                 )}
                 <text
@@ -680,11 +671,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                       height="40"
                       preserveAspectRatio="xMidYMid meet"
                       aria-hidden="true"
-                      onError={() => {
-                        setFailedBadgeIds((current) =>
-                          new Set(current).add(badgeKey),
-                        )
-                      }}
+                      onError={() => onBadgeError(badge.image)}
                     />
                   )}
                   <text
@@ -733,11 +720,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                     height={BADGE_SIZE}
                     preserveAspectRatio="xMidYMid meet"
                     aria-hidden="true"
-                    onError={() => {
-                      setFailedBadgeIds((current) =>
-                        new Set(current).add(badgeKey),
-                      )
-                    }}
+                    onError={() => onBadgeError(badge.image)}
                   />
                 )}
                 <text

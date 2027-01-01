@@ -28,6 +28,7 @@ type PlayerEditorProps = {
   player: Player | undefined
   captain: boolean
   onToggleCaptain: () => void
+  availableBadge: (badge: BadgeCatalogEntry | undefined) => BadgeCatalogEntry | undefined
   clubCatalog: readonly BadgeCatalogEntry[]
   clubCatalogStatus: ClubCatalogStatus
   swapOptions: SwapOption[]
@@ -52,6 +53,7 @@ export function PlayerEditor({
   captain,
   onToggleCaptain,
   clubCatalog,
+  availableBadge,
   clubCatalogStatus,
   swapOptions,
   complete,
@@ -294,7 +296,7 @@ export function PlayerEditor({
                 aria-describedby="pitch-label-preview"
               />
               <span id="pitch-label-preview">
-                Preview: {fitPlayerLabel(player, lineupStyle, Boolean(selectedBadge && !player.marker), fontReady).text}
+                Preview: {fitPlayerLabel(player, lineupStyle, Boolean(availableBadge(selectedBadge) && !player.marker), fontReady).text}
               </span>
             </div>
             <label className="captain-toggle">

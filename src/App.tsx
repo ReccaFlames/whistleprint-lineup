@@ -186,6 +186,13 @@ function App() {
   >([])
   const [clubCatalogStatus, setClubCatalogStatus] =
     useState<ClubCatalogStatus>('loading')
+  const [failedBadgeImages, setFailedBadgeImages] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  )
+  function availableBadge(badge: BadgeCatalogEntry | undefined) {
+    return badge && !failedBadgeImages.has(badge.image) ? badge : undefined
+  }
+
   const pitchRef = useRef<PitchHandle>(null)
   const newLineupButtonRef = useRef<HTMLButtonElement>(null)
   const newLineupDialogRef = useRef<HTMLDialogElement>(null)
@@ -488,6 +495,8 @@ function App() {
             ref={pitchRef}
             lineup={lineup}
             style={lineupStyle}
+            availableBadge={availableBadge}
+            onBadgeError={(image) => setFailedBadgeImages((current) => new Set(current).add(image))}
             clubCatalog={clubCatalog}
             selectedSlotId={selectedSlotId}
             onSelectSlot={setSelectedSlotId}
@@ -615,6 +624,7 @@ function App() {
                   onToggleCaptain={() =>
                     commitLineup((current) => toggleCaptain(current, selectedSlotId))
                   }
+                  availableBadge={availableBadge}
                   clubCatalog={clubCatalog}
                   clubCatalogStatus={clubCatalogStatus}
                   swapOptions={swapOptions}
