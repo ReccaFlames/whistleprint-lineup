@@ -187,23 +187,73 @@ export async function createLineupPng(
   }
 }
 
-export async function downloadLineupPng(
+export type ExportAction = 'download' | 'copy' | 'share'
+
+export function supportsImageCopy() {
+  return typeof navigator !== 'undefined' && typeof navigator.clipboard?.write === 'function' &&
+    typeof ClipboardItem !== 'undefined' && (ClipboardItem.supports?.('image/png') ?? true)
+}
+
+export function supportsFileShare() {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' ||
+      typeof navigator.canShare !== 'function' || typeof File === 'undefined') return false
+  return navigator.canShare({ files: [new File(['png'], 'lineup.png', { type: 'image/png' })] })
+}
+
+async function writeImage(image: Promise<Blob>) {
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })])
+}
+
+function pngFilename(lineup: Lineup, style: SelectableLineupStyle) {
+  return style === 'oprawa'
+    ? 'whistleprint-oprawa.png'
+    : `${getDownloadName(lineup.title)}.png`
+}
+
+export async function prepareShare(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
 ) {
-  const { blob, omittedBadgeCount } = await createLineupPng(
-    lineup,
-    pitchElement,
-    style,
-  )
+  const { blob, omittedBadgeCount } = await createLineupPng(lineup, pitchElement, style)
+  const filename = pngFilename(lineup, style)
+  const files = [new File([blob], filename, { type: 'image/png' })]
+  if (!navigator.canShare({ files })) throw new Error('PNG sharing unavailable')
+  return async () => {
+    await navigator.share({ files })
+    return { filename, omittedBadgeCount }
+  }
+}
+
+export async function exportLineupPng(
+  lineup: Lineup,
+  pitchElement: SVGSVGElement,
+  style: SelectableLineupStyle,
+  action: 'download' | 'copy',
+) {
+  const filename = pngFilename(lineup, style)
+  const rendered = createLineupPng(lineup, pitchElement, style)
+  if (action === 'copy') {
+    // Start the write within the user gesture, before asynchronous rendering.
+    const image = rendered.then(({ blob }) => blob)
+    const [result] = await Promise.all([
+      rendered,
+      image,
+      writeImage(image),
+    ])
+    return { filename, omittedBadgeCount: result.omittedBadgeCount }
+  }
+
+  const { blob, omittedBadgeCount } = await rendered
+  downloadBlob(blob, filename)
+  return { filename, omittedBadgeCount }
+}
+
+function downloadBlob(blob: Blob, filename: string) {
   const downloadUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = downloadUrl
-  link.download =
-    style === 'oprawa'
-      ? 'whistleprint-oprawa.png'
-      : `${getDownloadName(lineup.title)}.png`
+  link.download = filename
   link.style.display = 'none'
   document.body.append(link)
 
@@ -213,8 +263,6 @@ export async function downloadLineupPng(
     link.remove()
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
   }
-
-  return { filename: link.download, omittedBadgeCount }
 }
 
 function preparePitchClone(
