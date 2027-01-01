@@ -1938,3 +1938,20 @@
     visibility: hidden;
   }
 }
+
+.team-colors summary {
+  cursor: pointer;
+  padding-block: 12px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.team-colors .shirt-color {
+  margin-top: 6px;
+}
+
+.team-colors p {
+  margin: 10px 0;
+  font: 500 13px/1.45 "Inter", sans-serif;
+  color: var(--muted);
+}

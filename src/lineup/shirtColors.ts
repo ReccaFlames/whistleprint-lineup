@@ -1,4 +1,4 @@
-import type { Player } from './model'
+import type { Lineup, Player } from './model'
 import type { LineupStyle } from './stylePreference'
 
 type Kits = Record<string, readonly [outfield: string, goalkeeper: string]>
@@ -46,8 +46,12 @@ const flags: Kits = {
   'gb-wls': ['#D81A33', '#F4CB26'],
 }
 
-export function shirtColor(player: Player, goalkeeper: boolean) {
+export type TeamColors = Pick<Lineup, 'outfieldColor' | 'goalkeeperColor'>
+
+export function shirtColor(player: Player, goalkeeper: boolean, team: TeamColors = {}) {
   if (player.shirtColor) return player.shirtColor
+  const inherited = goalkeeper ? team.goalkeeperColor : team.outfieldColor
+  if (inherited) return inherited
   if (!player.badge) return undefined
   const { category, id } = player.badge
   const kits = category === 'club' ? clubs : flags

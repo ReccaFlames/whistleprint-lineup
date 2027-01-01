@@ -76,7 +76,7 @@ function parseDraft(value: unknown): Lineup | null {
     !hasOnlyKeys(value, ['version', 'lineup']) ||
     (value.version !== 1 && value.version !== DRAFT_VERSION) ||
     !isRecord(value.lineup) ||
-    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions', 'captainId']) ||
+    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions', 'captainId', 'outfieldColor', 'goalkeeperColor']) ||
     typeof value.lineup.title !== 'string' ||
     typeof value.lineup.formation !== 'string' ||
     !isFormationId(value.lineup.formation)
@@ -93,6 +93,15 @@ function parseDraft(value: unknown): Lineup | null {
     formation: value.lineup.formation,
     players,
     positions,
+  }
+
+  for (const key of ['outfieldColor', 'goalkeeperColor'] as const) {
+    const color = value.lineup[key]
+    if (color === undefined) continue
+    if (value.version === 1 || typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {
+      return null
+    }
+    lineup[key] = color
   }
 
   const { captainId } = value.lineup

@@ -254,7 +254,7 @@ function preparePitchClone(
       )
       // Custom and badge kits already use the unselected artwork.
       if (style !== 'kartoflisko' && !marker.querySelector('.player-replacement') &&
-          !shirtColor(lineup.players[slotId], slotId === 'gk')) {
+          !shirtColor(lineup.players[slotId], slotId === 'gk', lineup)) {
         marker
           .querySelector<SVGImageElement>(
             style === 'uniwersum'

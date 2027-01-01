@@ -162,6 +162,8 @@ export type Lineup = {
   title: string
   formation: FormationId
   captainId?: string
+  outfieldColor?: string
+  goalkeeperColor?: string
   players: Partial<Record<SlotId, Player>>
   positions: Partial<Record<SlotId, PitchPosition>>
 }

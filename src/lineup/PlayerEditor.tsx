@@ -1,7 +1,7 @@
 import { LoadingMark } from '../whistleprint-loader'
 import { fitPlayerLabel, useLabelFonts } from './playerLabel'
 import { PlayerMarker } from './PlayerMarker'
-import { defaultColor, shirtColor, SACK_COLORS } from './shirtColors'
+import { defaultColor, shirtColor, SACK_COLORS, type TeamColors } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
 import { useState, type KeyboardEvent, type ChangeEvent } from 'react'
 import {
@@ -37,6 +37,7 @@ type PlayerEditorProps = {
   onPitchLabelChange: (value: string) => void
   onNameChange: (name: string, number: string) => void
   onNumberChange: (number: string) => void
+  teamColors: TeamColors
   lineupStyle: LineupStyle
   onMarkerChange: (marker: Player['marker']) => void
   onShirtColorChange: (color: string | undefined) => void
@@ -61,6 +62,7 @@ export function PlayerEditor({
   onPitchLabelChange,
   onNameChange,
   onNumberChange,
+  teamColors,
   lineupStyle,
   onMarkerChange,
   onShirtColorChange,
@@ -311,7 +313,7 @@ export function PlayerEditor({
                   id="shirt-color"
                   type="color"
                   value={
-                    shirtColor(player, slot.id === 'gk') ??
+                    shirtColor(player, slot.id === 'gk', teamColors) ??
                     defaultColor(lineupStyle, slot.id === 'gk')
                   }
                   onChange={(event) => onShirtColorChange(event.target.value)}
