@@ -123,7 +123,7 @@
   gap: 9px;
   min-height: 48px;
   padding: 10px 16px;
-  color: #12221c;
+  color: var(--on-accent);
   background: var(--accent);
   border: 0;
   border-radius: 4px;
@@ -250,7 +250,7 @@
 }
 
 .pitch-marker.is-drop-target .vacant-marker {
-  fill: rgb(255 92 53 / 24%);
+  fill: color-mix(in srgb, var(--accent) 24%, transparent);
   stroke: var(--accent);
   stroke-width: 3;
   stroke-dasharray: none;
@@ -486,7 +486,7 @@
 }
 
 .new-lineup-dialog-actions .confirm-new-lineup {
-  color: #12221c;
+  color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
 }
@@ -1430,8 +1430,8 @@
 }
 
 .app-shell[data-style="oprawa"] .style-option.is-active {
-  color: #101113;
-  background: #ff5034;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .app-shell[data-style="oprawa"] .style-option.is-active img {
@@ -1456,8 +1456,6 @@
 
 .app-shell[data-style="oprawa"] .download-button {
   min-height: 48px;
-  color: #101113;
-  background: #ff5034;
   border-radius: 2px;
   font-family: "Inter", system-ui, sans-serif;
   font-size: 15px;
@@ -1538,13 +1536,13 @@
 }
 
 .pitch--oprawa .pitch-marker.is-drop-target .marker-focus {
-  stroke: #ff5034;
+  stroke: var(--accent);
   stroke-width: 2.5;
 }
 
 .pitch--oprawa .oprawa-selection-corners {
   fill: none;
-  stroke: #ff5034;
+  stroke: var(--accent);
   stroke-linecap: square;
   stroke-width: 2.5;
 }
@@ -1565,7 +1563,7 @@
 
 .app-shell[data-style="oprawa"] .lineup-settings h1::after {
   content: " //";
-  color: #ff5034;
+  color: var(--accent);
 }
 
 .app-shell[data-style="oprawa"] .lineup-fields {
@@ -1628,10 +1626,6 @@
   text-transform: uppercase;
 }
 
-.app-shell[data-style="oprawa"] .role-dot {
-  background: #ff5034;
-}
-
 .app-shell[data-style="oprawa"] .badge-category-selector button,
 .app-shell[data-style="oprawa"] .badge-result {
   color: #f6e8cc;
@@ -1642,13 +1636,13 @@
 
 .app-shell[data-style="oprawa"] .badge-category-selector button.is-active,
 .app-shell[data-style="oprawa"] .badge-result[aria-pressed="true"] {
-  color: #101113;
-  background: #ff5034;
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .app-shell[data-style="oprawa"] .next-position-button {
-  color: #101113;
-  background: #ff5034;
+  color: var(--on-accent);
+  background: var(--accent);
   border-radius: 2px;
   font-family: "Inter", system-ui, sans-serif;
   text-transform: uppercase;
@@ -1668,12 +1662,6 @@
 .app-shell[data-style="oprawa"] .new-lineup-dialog-actions button {
   border-radius: 2px;
   font-family: "Inter", system-ui, sans-serif;
-}
-
-.app-shell[data-style="oprawa"] .new-lineup-dialog-actions .confirm-new-lineup {
-  color: #101113;
-  background: #ff5034;
-  border-color: #ff5034;
 }
 
 @media (max-width: 959px) {

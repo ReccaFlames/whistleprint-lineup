@@ -13,7 +13,7 @@ export const OPRAWA_PRESENTATION = {
     keeper: '#E7B45A',
     cream: '#F6E8CC',
     pitch: '#101113',
-    selection: '#FF5034',
+    selection: '#E94122',
   },
 } as const
 

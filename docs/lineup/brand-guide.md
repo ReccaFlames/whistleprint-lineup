@@ -15,7 +15,7 @@ The [brand folder](brand/) contains the six supplied files. Their contents are u
 | UI and lineup text | [inter-variable.woff2](brand/inter-variable.woff2) | Load locally. Keep the [Inter licence](brand/inter-OFL.txt) with the distributed font. |
 | Website design reference | [style.css](brand/style.css) | Use the palette, typography and field styles. Keep the homepage layout, hero pitch masks and unrelated selectors out of the editor. |
 
-Preserve the spacing between the whistle and letters, all original SVG paths and the transparent fingerprint cutouts. The whistle uses **#D73F23**. **#FF5C35** belongs to the interface. Preserve the wordmark as vector lettering. Leave the whistle out of individual player badges and controls.
+Preserve the spacing between the whistle and letters, all original SVG paths and the transparent fingerprint cutouts. The whistle uses **#D73F23**. **#E94122** belongs to the interface. Preserve the wordmark as vector lettering. Leave the whistle out of individual player badges and controls.
 
 The dark companion file is useful for image elements, where page-level CSS cannot reach inside the SVG. Inline SVGs can use the site's wordmark colour rule directly. Avoid duplicate element IDs when rendering multiple copies inline.
 
