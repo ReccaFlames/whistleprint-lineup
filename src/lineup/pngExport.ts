@@ -8,6 +8,7 @@ import {
   isLineupAdjusted,
   SLOT_IDS,
   type Lineup,
+  type RoleLegend,
   type SlotId,
 } from './model'
 import {
@@ -56,10 +57,45 @@ export type PngExportResult = {
   omittedBadgeCount: number
 }
 
+// Fit the complete poster above the legend without cropping artwork or players.
+function drawWithLegend(
+  context: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  legend: RoleLegend,
+  style: SelectableLineupStyle,
+) {
+  const columns = Math.min(legend.length, 3)
+  const rows = Math.ceil(legend.length / columns)
+  const rowHeight = 82
+  const height = CANVAS_HEIGHT - rows * rowHeight - 20
+  const width = CANVAS_WIDTH * height / CANVAS_HEIGHT
+  context.fillStyle = style === 'oprawa' ? '#0b0b0b' : style === 'uniwersum' ? '#fffef7' : '#f6f1e7'
+  context.fillRect(0, 0, CANVAS_WIDTH, height)
+  context.drawImage(image, (CANVAS_WIDTH - width) / 2, 0, width, height)
+  context.fillStyle = '#12221c'
+  context.fillRect(0, height, CANVAS_WIDTH, CANVAS_HEIGHT - height)
+  context.textAlign = 'center'
+  legend.forEach(({ label, name }, index) => {
+    const row = Math.floor(index / columns)
+    const count = Math.min(columns, legend.length - row * columns)
+    const cell = CANVAS_WIDTH / count
+    const x = (index % columns + 0.5) * cell
+    const y = height + 10 + row * rowHeight
+    context.fillStyle = '#ff916e'
+    context.font = '700 24px Inter, sans-serif'
+    context.fillText(label, x, y + 29)
+    context.fillStyle = '#fff'
+    const fitted = fitTitle(context, name, cell - 32, 'Inter, sans-serif', 700, 32, 24, 0)
+    context.font = `700 ${fitted.fontSize}px Inter, sans-serif`
+    context.fillText(fitted.text, x, y + 66)
+  })
+}
+
 export async function createLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
+  legend: RoleLegend,
 ): Promise<PngExportResult> {
   const pitchClone = preparePitchClone(lineup, pitchElement, style)
   const assetCache = new Map<string, Promise<string>>()
@@ -176,7 +212,11 @@ export async function createLineupPng(
 
     try {
       const image = await loadImage(svgUrl)
-      context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+      if (legend.length) {
+        drawWithLegend(context, image, legend, style)
+      } else {
+        context.drawImage(image, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+      }
       const blob = await canvasToBlob(canvas)
       return { blob, omittedBadgeCount }
     } finally {
@@ -214,8 +254,9 @@ export async function prepareShare(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
+  legend: RoleLegend,
 ) {
-  const { blob, omittedBadgeCount } = await createLineupPng(lineup, pitchElement, style)
+  const { blob, omittedBadgeCount } = await createLineupPng(lineup, pitchElement, style, legend)
   const filename = pngFilename(lineup, style)
   const files = [new File([blob], filename, { type: 'image/png' })]
   if (!navigator.canShare({ files })) throw new Error('PNG sharing unavailable')
@@ -230,9 +271,10 @@ export async function exportLineupPng(
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
   action: 'download' | 'copy',
+  legend: RoleLegend,
 ) {
   const filename = pngFilename(lineup, style)
-  const rendered = createLineupPng(lineup, pitchElement, style)
+  const rendered = createLineupPng(lineup, pitchElement, style, legend)
   if (action === 'copy') {
     // Start the write within the user gesture, before asynchronous rendering.
     const image = rendered.then(({ blob }) => blob)

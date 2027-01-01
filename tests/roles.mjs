@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+
+export async function checkRoles(page, url) {
+  await page.goto(url, { waitUntil: 'networkidle' })
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0)
+  const activate = (item) => touch ? item.tap() : item.click()
+  const summary = page.locator('.team-roles summary')
+  const toggle = page.locator('.team-roles input')
+  const legend = page.locator('.role-legend')
+  const name = page.locator('#player-name')
+  await page.locator('[data-slot-id=gk]').press('Enter')
+  await name.fill('Marta')
+  await name.press('Enter')
+  await name.fill('Jo')
+  await name.press('Escape')
+  await activate(summary)
+  await activate(toggle)
+  assert.equal(await legend.count(), 0)
+  await activate(toggle)
+  await page.getByLabel('Captain', { exact: true }).selectOption({ index: 1 })
+  assert.ok(await page.locator('#viceCaptainId option').nth(1).isDisabled())
+  for (const label of ['Vice-captain', 'Free kicks', 'Corners', 'Penalties']) {
+    await page.getByLabel(label, { exact: true }).selectOption({ index: 2 })
+  }
+  assert.equal(await legend.count(), 0)
+  await toggle.press('Space')
+  assert.deepEqual(await legend.locator('dd').allTextContents(), ['Marta', 'Jo', 'Jo', 'Jo', 'Jo'])
+  await page.reload({ waitUntil: 'networkidle' })
+  assert.equal(await legend.locator('dd').count(), 5)
+  await page.locator('[data-slot-id=lb]').press('Enter')
+  await activate(page.getByRole('button', { name: 'Clear player' }))
+  assert.deepEqual(await legend.locator('dd').allTextContents(), ['Marta'])
+  await page.keyboard.press('Control+z')
+  assert.equal(await legend.locator('dd').count(), 5)
+}

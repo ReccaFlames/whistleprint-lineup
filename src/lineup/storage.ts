@@ -1,5 +1,6 @@
 import {
   SLOT_IDS,
+  TEAM_ROLES,
   createEmptyLineup,
   isFormationId,
   isPositionAllowed,
@@ -76,7 +77,10 @@ function parseDraft(value: unknown): Lineup | null {
     !hasOnlyKeys(value, ['version', 'lineup']) ||
     (value.version !== 1 && value.version !== DRAFT_VERSION) ||
     !isRecord(value.lineup) ||
-    !hasOnlyKeys(value.lineup, ['title', 'formation', 'players', 'positions', 'captainId', 'outfieldColor', 'goalkeeperColor']) ||
+    !hasOnlyKeys(value.lineup, [
+      'title', 'formation', 'players', 'positions', 'outfieldColor', 'goalkeeperColor',
+      'showRoleLegend', ...TEAM_ROLES.map(({ key }) => key),
+    ]) ||
     typeof value.lineup.title !== 'string' ||
     typeof value.lineup.formation !== 'string' ||
     !isFormationId(value.lineup.formation)
@@ -104,14 +108,21 @@ function parseDraft(value: unknown): Lineup | null {
     lineup[key] = color
   }
 
-  const { captainId } = value.lineup
-  if (captainId !== undefined) {
+  for (const { key } of TEAM_ROLES) {
+    const id = value.lineup[key]
+    if (id === undefined) continue
     if (
       value.version === 1 ||
-      typeof captainId !== 'string' ||
-      !Object.values(players).some((player) => player.id === captainId)
+      typeof id !== 'string' ||
+      !Object.values(players).some((player) => player.id === id)
     ) return null
-    lineup.captainId = captainId
+    lineup[key] = id
+  }
+  if (lineup.captainId && lineup.captainId === lineup.viceCaptainId) return null
+  const { showRoleLegend } = value.lineup
+  if (showRoleLegend !== undefined) {
+    if (value.version === 1 || typeof showRoleLegend !== 'boolean') return null
+    lineup.showRoleLegend = showRoleLegend
   }
 
   for (const slotId of SLOT_IDS) {

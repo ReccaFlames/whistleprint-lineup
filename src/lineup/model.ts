@@ -153,10 +153,21 @@ export type BadgeReference = {
   id: string
 }
 
-export type Lineup = {
+export const TEAM_ROLES = [
+  { key: 'captainId', label: 'Captain' },
+  { key: 'viceCaptainId', label: 'Vice-captain' },
+  { key: 'penaltiesId', label: 'Penalties' },
+  { key: 'freeKicksId', label: 'Free kicks' },
+  { key: 'cornersId', label: 'Corners' },
+] as const
+
+type RoleKey = (typeof TEAM_ROLES)[number]['key']
+export type RoleLegend = { label: string; name: string }[]
+
+export type Lineup = Partial<Record<RoleKey, string>> & {
   title: string
   formation: FormationId
-  captainId?: string
+  showRoleLegend?: boolean
   outfieldColor?: string
   goalkeeperColor?: string
   players: Partial<Record<SlotId, Player>>
@@ -284,13 +295,34 @@ export function updatePlayerBadge(
   }
 }
 
+export function assignRole(lineup: Lineup, key: RoleKey, playerId: string): Lineup {
+  if (playerId && !Object.values(lineup.players).some((player) => player.id === playerId)) {
+    return lineup
+  }
+  const updated = { ...lineup }
+  if (!playerId) {
+    delete updated[key]
+  } else {
+    if (key === 'captainId' && playerId === lineup.viceCaptainId) delete updated.viceCaptainId
+    if (key === 'viceCaptainId' && playerId === lineup.captainId) return lineup
+    updated[key] = playerId
+  }
+  return updated
+}
+
 export function toggleCaptain(lineup: Lineup, slotId: SlotId): Lineup {
   const player = lineup.players[slotId]
   if (!player) return lineup
-  const updated = { ...lineup }
-  if (player.id === lineup.captainId) delete updated.captainId
-  else updated.captainId = player.id
-  return updated
+  return assignRole(lineup, 'captainId', player.id === lineup.captainId ? '' : player.id)
+}
+
+export function getRoleLegend(lineup: Lineup, translate: (text: string) => string): RoleLegend {
+  if (!lineup.showRoleLegend) return []
+  const players = Object.values(lineup.players)
+  return TEAM_ROLES.flatMap(({ key, label }) => {
+    const holder = players.find((player) => player.id === lineup[key])
+    return holder ? [{ label: translate(label), name: holder.pitchLabel ?? holder.name }] : []
+  })
 }
 
 export function clearPlayer(lineup: Lineup, slotId: SlotId): Lineup {
@@ -299,7 +331,9 @@ export function clearPlayer(lineup: Lineup, slotId: SlotId): Lineup {
 
   const updated = { ...lineup, players: { ...lineup.players } }
   delete updated.players[slotId]
-  if (player.id === lineup.captainId) delete updated.captainId
+  for (const { key } of TEAM_ROLES) {
+    if (player.id === lineup[key]) delete updated[key]
+  }
   return updated
 }
 

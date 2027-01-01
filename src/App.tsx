@@ -21,6 +21,9 @@ import { DownloadNotices, type DownloadFeedback } from './lineup/DownloadNotices
 import { exportLineupPng, prepareShare, supportsFileShare, supportsImageCopy, type ExportAction } from './lineup/pngExport'
 import {
   FORMATION_OPTIONS,
+  TEAM_ROLES,
+  assignRole,
+  getRoleLegend,
   assignPlayer,
   changeFormation,
   clearPlayer,
@@ -205,6 +208,7 @@ function Builder({ language, onChangeLanguage }: {
   const shareRetry = useRef<{
     lineup: Lineup
     style: LineupStyle
+    language: Language
     send: Awaited<ReturnType<typeof prepareShare>>
   } | null>(null)
   const isExporting = exportAction !== null
@@ -241,6 +245,7 @@ function Builder({ language, onChangeLanguage }: {
     const player = lineup.players[id]
     return player ? [{ id, role, player }] : []
   })
+  const legend = getRoleLegend(lineup, t)
   const adjusted = isLineupAdjusted(lineup)
   const swapOptions =
     selectedSlotId && selectedPlayer
@@ -451,7 +456,7 @@ function Builder({ language, onChangeLanguage }: {
     if (isExporting) return
     const previous = shareRetry.current
     shareRetry.current = null
-    const retry = previous?.lineup === lineup && previous.style === lineupStyle
+    const retry = previous?.lineup === lineup && previous.style === lineupStyle && previous.language === language
       ? previous.send : undefined
     let prepared: typeof retry
     setExportAction(action)
@@ -464,10 +469,10 @@ function Builder({ language, onChangeLanguage }: {
       let result
       if (action === 'share') {
         if (retry) feedback.current?.clear()
-        prepared = retry ?? await prepareShare(lineup, pitchElement, lineupStyle)
+        prepared = retry ?? await prepareShare(lineup, pitchElement, lineupStyle, legend)
         result = await prepared()
       } else {
-        result = await exportLineupPng(lineup, pitchElement, lineupStyle, action)
+        result = await exportLineupPng(lineup, pitchElement, lineupStyle, action, legend)
       }
       const button = target()
       if (button) feedback.current?.show(result, button, action)
@@ -475,7 +480,7 @@ function Builder({ language, onChangeLanguage }: {
       if (action === 'share' && error instanceof DOMException && error.name === 'AbortError') return
       const denied = error instanceof DOMException && error.name === 'NotAllowedError'
       if (denied && prepared && !retry) {
-        shareRetry.current = { lineup, style: lineupStyle, send: prepared }
+        shareRetry.current = { lineup, style: lineupStyle, language, send: prepared }
       }
       const button = target()
       const reason = shareRetry.current ? 'retry' : denied ? 'denied' : undefined
@@ -598,6 +603,16 @@ function Builder({ language, onChangeLanguage }: {
               onSwapSlots={handleSwapSlots}
             />
           </div>
+          {legend.length > 0 && (
+            <dl className="role-legend" aria-label={t('Team roles')}>
+              {legend.map(({ label, name }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd title={name}>{name}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {(canCopy || canShare) && (
             <div className="image-actions">
               {canCopy && (
@@ -707,6 +722,38 @@ function Builder({ language, onChangeLanguage }: {
                 <option value="pl" lang="pl">Polski</option>
               </select>
             </div>
+            <details className="team-roles">
+              <summary>{t('Team roles')}</summary>
+              {assignments.length === 0 ? <p>{t('Add players to assign roles.')}</p> : (
+                <div className="role-fields">
+                  {TEAM_ROLES.map(({ key, label }) => (
+                    <div className="field" key={key}>
+                      <label htmlFor={key}>{t(label)}</label>
+                      <select id={key} value={lineup[key] ?? ''}
+                        onChange={(event) => {
+                          const id = event.currentTarget.value
+                          commitLineup((current) => assignRole(current, key, id))
+                        }}>
+                        <option value="">{t('None')}</option>
+                        {assignments.map(({ role, player }) => (
+                          <option key={player.id} value={player.id}
+                            disabled={key === 'viceCaptainId' && player.id === lineup.captainId}>
+                            {player.name} ({role})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <label className="captain-toggle">
+                <input type="checkbox" checked={Boolean(lineup.showRoleLegend)}
+                  onChange={() => commitLineup((current) => ({
+                    ...current, showRoleLegend: !current.showRoleLegend,
+                  }))} />
+                {t('Show roles below the pitch and in the image')}
+              </label>
+            </details>
             <details className="team-colors">
               <summary>{t('Team colors')}</summary>
               {(['outfieldColor', 'goalkeeperColor'] as const).map((key) => {
