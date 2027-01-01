@@ -2057,3 +2057,93 @@
   height: 100%;
   object-fit: contain;
 }
+
+.paste-dialog {
+  width: min(680px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(14px, 3vw, 26px);
+  padding-bottom: 0;
+  color: var(--ink);
+  background: var(--page);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  font: 500 15px/1.4 "Inter", sans-serif;
+  scroll-padding-bottom: 120px;
+}
+
+.paste-dialog::backdrop {
+  background: rgb(0 0 0 / 58%);
+}
+
+.paste-dialog h2 {
+  margin: 0 0 12px;
+}
+
+.paste-dialog h3 {
+  margin: 16px 0 2px;
+}
+
+.paste-dialog p {
+  margin: 6px 0;
+}
+
+.paste-dialog textarea,
+.paste-dialog select {
+  display: block;
+  width: 100%;
+  color: inherit;
+  background: var(--page);
+  border: 1px solid var(--field);
+  border-radius: 5px;
+  min-height: 44px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.paste-dialog textarea {
+  margin-top: 6px;
+  resize: vertical;
+}
+
+.paste-grid > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+
+.paste-grid small {
+  display: block;
+  color: var(--accent-text);
+}
+
+.paste-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--page);
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
+}
+
+.paste-footer label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.paste-footer input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.paste-footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
