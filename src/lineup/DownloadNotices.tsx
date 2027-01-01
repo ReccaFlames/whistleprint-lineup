@@ -11,7 +11,7 @@ type Notice = {
 }
 
 export type DownloadFeedback = {
-  show: (result: Result | null, trigger: HTMLButtonElement, action: ExportAction, denied?: boolean) => void
+  show: (result: Result | null, trigger: HTMLButtonElement, action: ExportAction, reason?: 'retry' | 'denied') => void
   clear: () => void
 }
 
@@ -67,10 +67,11 @@ export function DownloadNotices({ ref }: { ref: Ref<DownloadFeedback> }) {
 
   useImperativeHandle(ref, () => ({
     clear: () => setCards([]),
-    show(result, trigger, action, denied) {
+    show(result, trigger, action, reason) {
       const kind = !result ? 'error' : result.omittedBadgeCount ? 'warning' : 'success'
       const failure = action === 'download' ? 'Your lineup is unchanged. Try again.'
-        : denied ? 'Permission denied. Check browser permissions or use Download PNG.'
+        : reason === 'retry' ? 'Tap Share again to share the prepared image.'
+        : reason === 'denied' ? 'Permission denied. Check browser permissions or use Download PNG.'
         : 'Try again or use Download PNG.'
       const detail = !result ? failure
         : result.omittedBadgeCount ? 'One or more badges could not be included.'

@@ -13,7 +13,7 @@ import {
   type ClubCatalogStatus,
 } from './lineup/badges'
 import { DownloadNotices, type DownloadFeedback } from './lineup/DownloadNotices'
-import { exportLineupPng, supportsFileShare, supportsImageCopy, type ExportAction } from './lineup/pngExport'
+import { exportLineupPng, prepareShare, supportsFileShare, supportsImageCopy, type ExportAction } from './lineup/pngExport'
 import {
   FORMATION_OPTIONS,
   assignPlayer,
@@ -175,6 +175,11 @@ function App() {
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [exportAction, setExportAction] = useState<ExportAction | null>(null)
+  const shareRetry = useRef<{
+    lineup: Lineup
+    style: LineupStyle
+    send: Awaited<ReturnType<typeof prepareShare>>
+  } | null>(null)
   const isExporting = exportAction !== null
   const [canCopy] = useState(supportsImageCopy)
   const [canShare] = useState(supportsFileShare)
@@ -386,20 +391,37 @@ function App() {
 
   async function handleExport(action: ExportAction, trigger: HTMLButtonElement) {
     if (isExporting) return
+    const previous = shareRetry.current
+    shareRetry.current = null
+    const retry = previous?.lineup === lineup && previous.style === lineupStyle
+      ? previous.send : undefined
+    let prepared: typeof retry
     setExportAction(action)
     const target = () => action === 'download' || activeDownload.current?.closest('dialog')
       ? activeDownload.current : trigger
     try {
       const pitchElement = pitchRef.current?.getSvgElement()
       if (!pitchElement) throw new Error('The pitch is not available.')
-      const result = await exportLineupPng(lineup, pitchElement, lineupStyle, action)
+      // A retry must reach navigator.share synchronously in the new tap.
+      let result
+      if (action === 'share') {
+        if (retry) feedback.current?.clear()
+        prepared = retry ?? await prepareShare(lineup, pitchElement, lineupStyle)
+        result = await prepared()
+      } else {
+        result = await exportLineupPng(lineup, pitchElement, lineupStyle, action)
+      }
       const button = target()
       if (button) feedback.current?.show(result, button, action)
     } catch (error) {
       if (action === 'share' && error instanceof DOMException && error.name === 'AbortError') return
       const denied = error instanceof DOMException && error.name === 'NotAllowedError'
+      if (denied && prepared && !retry) {
+        shareRetry.current = { lineup, style: lineupStyle, send: prepared }
+      }
       const button = target()
-      if (button) feedback.current?.show(null, button, action, denied)
+      const reason = shareRetry.current ? 'retry' : denied ? 'denied' : undefined
+      if (button) feedback.current?.show(null, button, action, reason)
     } finally {
       setExportAction(null)
     }
@@ -520,13 +542,13 @@ function App() {
           {(canCopy || canShare) && (
             <div className="image-actions">
               {canCopy && (
-                <button type="button" disabled={isExporting}
+                <button type="button" aria-disabled={isExporting}
                   onClick={(event) => void handleExport('copy', event.currentTarget)}>
                   {exportAction === 'copy' ? 'Copying…' : 'Copy image'}
                 </button>
               )}
               {canShare && (
-                <button type="button" disabled={isExporting}
+                <button type="button" aria-disabled={isExporting}
                   onClick={(event) => void handleExport('share', event.currentTarget)}>
                   {exportAction === 'share' ? 'Sharing…' : 'Share'}
                 </button>

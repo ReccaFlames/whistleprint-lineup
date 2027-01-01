@@ -204,15 +204,34 @@ async function writeImage(image: Promise<Blob>) {
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })])
 }
 
+function pngFilename(lineup: Lineup, style: SelectableLineupStyle) {
+  return style === 'oprawa'
+    ? 'whistleprint-oprawa.png'
+    : `${getDownloadName(lineup.title)}.png`
+}
+
+export async function prepareShare(
+  lineup: Lineup,
+  pitchElement: SVGSVGElement,
+  style: SelectableLineupStyle,
+) {
+  const { blob, omittedBadgeCount } = await createLineupPng(lineup, pitchElement, style)
+  const filename = pngFilename(lineup, style)
+  const files = [new File([blob], filename, { type: 'image/png' })]
+  if (!navigator.canShare({ files })) throw new Error('PNG sharing unavailable')
+  return async () => {
+    await navigator.share({ files })
+    return { filename, omittedBadgeCount }
+  }
+}
+
 export async function exportLineupPng(
   lineup: Lineup,
   pitchElement: SVGSVGElement,
   style: SelectableLineupStyle,
-  action: ExportAction,
+  action: 'download' | 'copy',
 ) {
-  const filename = style === 'oprawa'
-    ? 'whistleprint-oprawa.png'
-    : `${getDownloadName(lineup.title)}.png`
+  const filename = pngFilename(lineup, style)
   const rendered = createLineupPng(lineup, pitchElement, style)
   if (action === 'copy') {
     // Start the write within the user gesture, before asynchronous rendering.
@@ -226,13 +245,7 @@ export async function exportLineupPng(
   }
 
   const { blob, omittedBadgeCount } = await rendered
-  if (action === 'share') {
-    const files = [new File([blob], filename, { type: 'image/png' })]
-    if (!navigator.canShare({ files })) throw new Error('PNG sharing unavailable')
-    await navigator.share({ files })
-  } else {
-    downloadBlob(blob, filename)
-  }
+  downloadBlob(blob, filename)
   return { filename, omittedBadgeCount }
 }
 

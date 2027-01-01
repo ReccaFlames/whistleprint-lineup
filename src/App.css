@@ -179,7 +179,7 @@
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
-.image-actions button:disabled {
+.image-actions button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: wait;
 }
