@@ -144,6 +144,7 @@ const FIELD_BOUNDS = {
 export type Player = {
   id: string
   name: string
+  pitchLabel?: string
   number?: string
   marker?: 'badge' | { src: string }
   shirtColor?: string
@@ -205,6 +206,16 @@ export function assignPlayer(
     ...lineup,
     players: { ...lineup.players, [slotId]: player },
   }
+}
+
+export function updatePitchLabel(lineup: Lineup, slot: SlotId, value: string): Lineup {
+  const current = lineup.players[slot]
+  if (!current) return lineup
+  const player = { ...current }
+  const label = value.trim()
+  if (label) player.pitchLabel = label
+  else delete player.pitchLabel
+  return { ...lineup, players: { ...lineup.players, [slot]: player } }
 }
 
 export function updatePlayerNumber(

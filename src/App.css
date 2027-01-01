@@ -596,6 +596,17 @@
   border-top: 1px solid var(--rule);
 }
 
+#pitch-label-preview {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: var(--ink);
+  color: var(--page);
+  border-radius: 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .player-options summary {
   padding: 12px 6px;
   min-height: 44px;
@@ -1104,10 +1115,6 @@
   stroke: #fffdf5;
   stroke-linejoin: round;
   stroke-width: 2px;
-}
-
-.pitch--uniwersum .uniwersum-player-name {
-  font-size: 40px;
 }
 
 .pitch--uniwersum .uniwersum-vacant-role {

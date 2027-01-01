@@ -22,7 +22,7 @@ import {
   OPRAWA_PRESENTATION,
   toOprawaMarkerTransform,
 } from './oprawaGeometry'
-import { fitOprawaLabel } from './oprawaTypography'
+import { BADGE_TEXT_OFFSET, fitPlayerLabel, useLabelFonts } from './playerLabel'
 import {
   clampPitchPosition,
   getFormationSlots,
@@ -70,96 +70,8 @@ type DragView = {
 }
 
 const BADGE_SIZE = 16
-const BADGE_TEXT_OFFSET = 19
 const UNIWER_SCALE = 400 / 960
 const UNIWER_VACANCY_RADIUS = 76
-
-function displayName(name: string, hasBadge: boolean) {
-  const characters = Array.from(name)
-  if (hasBadge) {
-    if (characters.length <= 8) return { text: name, fontSize: 10 }
-
-    return {
-      text: `${characters.slice(0, 7).join('')}…`,
-      fontSize: 9,
-    }
-  }
-
-  if (characters.length <= 9) return { text: name, fontSize: 12 }
-
-  return {
-    text: `${characters.slice(0, 9).join('')}…`,
-    fontSize: 10.5,
-  }
-}
-
-function getUniwersumLabel(
-  name: string,
-  hasBadge: boolean,
-  fontReady: boolean,
-) {
-  const context = getLabelMeasureContext()
-  const maxPlateWidth = 170
-  const badgeSpace = hasBadge ? 52 : 0
-  const padding = hasBadge ? 14 : 22
-  const maxTextWidth = maxPlateWidth - badgeSpace - padding
-  let fontSize = 40
-  let text = name
-
-  if (context) {
-    context.font = `700 ${fontSize}px ${fontReady ? '"UniwersumCaveat"' : 'Inter'}, sans-serif`
-    while (fontSize > 30 && context.measureText(text).width > maxTextWidth) {
-      fontSize -= 2
-      context.font = `700 ${fontSize}px ${fontReady ? '"UniwersumCaveat"' : 'Inter'}, sans-serif`
-    }
-
-    if (context.measureText(text).width > maxTextWidth) {
-      const graphemes = Array.from(
-        new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name),
-        (part) => part.segment,
-      )
-      while (
-        graphemes.length > 0 &&
-        context.measureText(`${graphemes.join('')}…`).width > maxTextWidth
-      ) {
-        graphemes.pop()
-      }
-      text = `${graphemes.join('')}…`
-    }
-
-    return {
-      text,
-      fontSize,
-      plateWidth: Math.min(
-        maxPlateWidth,
-        Math.max(110, context.measureText(text).width + badgeSpace + padding),
-      ),
-    }
-  }
-
-  const characters = Array.from(name)
-  const maxCharacters = hasBadge ? 8 : 12
-  if (characters.length > maxCharacters) {
-    text = `${characters.slice(0, maxCharacters - 1).join('')}…`
-  }
-  return {
-    text,
-    fontSize: 36,
-    plateWidth: Math.min(
-      maxPlateWidth,
-      Math.max(110, Array.from(text).length * 18 + badgeSpace + padding),
-    ),
-  }
-}
-
-let labelMeasureContext: CanvasRenderingContext2D | null | undefined
-
-function getLabelMeasureContext() {
-  if (labelMeasureContext === undefined) {
-    labelMeasureContext = document.createElement('canvas').getContext('2d')
-  }
-  return labelMeasureContext
-}
 
 function hashPlayerId(id: string) {
   let hash = 0
@@ -189,8 +101,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   const [failedBadgeIds, setFailedBadgeIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   )
-  const [uniwersumFontReady, setUniwersumFontReady] = useState(false)
-  const [oprawaFontReady, setOprawaFontReady] = useState(false)
+  const fontReady = useLabelFonts(style)
 
   useEffect(() => {
     const pitch = svgRef.current
@@ -211,46 +122,6 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
     pitch.addEventListener('touchmove', preventDragScroll, { passive: false })
     return () => pitch.removeEventListener('touchmove', preventDragScroll)
   }, [])
-
-  useEffect(() => {
-    if (style !== 'uniwersum') return
-
-    let active = true
-    void document.fonts
-      .load('700 40px "UniwersumCaveat"')
-      .then(() => {
-        if (active) setUniwersumFontReady(true)
-      })
-      .catch((error: unknown) => {
-        console.error('Uniwersum font could not be loaded.', error)
-        if (active) setUniwersumFontReady(true)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [style])
-
-  useEffect(() => {
-    if (style !== 'oprawa') return
-
-    let active = true
-    void Promise.all([
-      document.fonts.load('700 18px "OprawaOswald"'),
-      document.fonts.load('700 18px "OprawaBarlowCondensed"'),
-    ])
-      .then(() => {
-        if (active) setOprawaFontReady(true)
-      })
-      .catch((error: unknown) => {
-        console.error('Oprawa fonts could not be loaded.', error)
-        if (active) setOprawaFontReady(true)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [style])
 
   useImperativeHandle(
     ref,
@@ -591,40 +462,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             : selected
               ? UNIWER_ASSETS.shirts.selected
               : getUniwersumExpression(player?.id ?? slot.id)
-        const fittedName: {
-          text: string
-          fontSize: number
-          plateWidth?: number
-          plateHeight?: number
-          badgeX?: number
-          textX?: number
-          textY?: number
-        } | null = player
-          ? style === 'uniwersum'
-            ? getUniwersumLabel(
-                player.name,
-                Boolean(badge),
-                uniwersumFontReady,
-              )
-            : style === 'oprawa'
-              ? fitOprawaLabel(
-                  player.name,
-                  Boolean(badge),
-                  oprawaFontReady,
-                )
-              : displayName(player.name, Boolean(badge))
+        const fittedName = player
+          ? fitPlayerLabel(player, style, Boolean(badge), fontReady)
           : null
-        const badgeTextX =
-          (style === 'professional' || sack) && badge && fittedName
-            ? -(
-                BADGE_TEXT_OFFSET +
-                Array.from(fittedName.text).length *
-                  fittedName.fontSize *
-                  0.56
-              ) /
-                2 +
-              BADGE_TEXT_OFFSET
-            : 0
+        const badgeTextX = fittedName?.badgeTextX ?? 0
         const badgeImageX =
           (style === 'professional' || sack) && badge
             ? badgeTextX - BADGE_TEXT_OFFSET

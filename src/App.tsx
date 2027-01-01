@@ -33,6 +33,7 @@ import {
   updatePlayerMarker,
   updateShirtColor,
   updatePlayerNumber,
+  updatePitchLabel,
   type BadgeReference,
   type FormationUndo,
   type Lineup,
@@ -619,6 +620,9 @@ function App() {
                   swapOptions={swapOptions}
                   complete={complete}
                   mobile={isMobile}
+                  onPitchLabelChange={(label) =>
+                    commitLineup((current) => updatePitchLabel(current, selectedSlotId, label))
+                  }
                   onNameChange={(name, number) =>
                     handleNameChange(selectedSlotId, name, number)
                   }
