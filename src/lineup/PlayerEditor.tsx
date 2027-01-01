@@ -2,7 +2,7 @@ import { LoadingMark } from '../whistleprint-loader'
 import { PlayerMarker } from './PlayerMarker'
 import { defaultColor, shirtColor, SACK_COLORS } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
-import { useState, type ChangeEvent } from 'react'
+import { useState, type KeyboardEvent, type ChangeEvent } from 'react'
 import {
   findBadge,
   getBadgeSearchResults,
@@ -79,6 +79,20 @@ export function PlayerEditor({
       ? []
       : getBadgeSearchResults(badgeCategory, badgeSearch, clubCatalog)
 
+  function handleEntryKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    if (!event.repeat) onNext()
+  }
+
+  function handleSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    if (event.repeat || (badgeCategory === 'club' && clubCatalogStatus !== 'ready')) return
+    const first = badgeResults[0]
+    if (first) onBadgeChange({ category: first.category, id: first.id })
+  }
+
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.currentTarget.value
     setName(value)
@@ -141,12 +155,7 @@ export function PlayerEditor({
             autoFocus
             value={name}
             onChange={handleNameChange}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                onNext()
-              }
-            }}
+            onKeyDown={handleEntryKey}
           />
         </div>
         <div className="field player-number-field">
@@ -161,6 +170,7 @@ export function PlayerEditor({
             aria-describedby="player-number-hint"
             value={number}
             onChange={handleNumberChange}
+            onKeyDown={handleEntryKey}
           />
           <span id="player-number-hint" className="visually-hidden">
             Optional, one or two digits.
@@ -169,175 +179,175 @@ export function PlayerEditor({
       </div>
 
       {player && (
-        <>
-          <label className="captain-toggle">
-            <input type="checkbox" checked={captain} onChange={onToggleCaptain} />
-            Captain
-          </label>
-          <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
-        </>
-      )}
-
-      {player && !player.marker && (
-        <div className="shirt-color">
-          <label htmlFor="shirt-color">{kitLabel} color</label>
-          <input
-            id="shirt-color"
-            type="color"
-            value={
-              shirtColor(player, slot.id === 'gk') ??
-              defaultColor(lineupStyle, slot.id === 'gk')
-            }
-            onChange={(event) => onShirtColorChange(event.target.value)}
-          />
-          <button
-            type="button"
-            aria-pressed={!player.shirtColor}
-            aria-label={`Automatic ${kitLabel.toLowerCase()} color`}
-            onClick={() => onShirtColorChange(undefined)}
-          >
-            Auto
-          </button>
-          {lineupStyle === 'kartoflisko' && (
-            <div className="sack-colors" role="group" aria-label="Sack presets">
-              {Object.entries(SACK_COLORS).map(([name, color]) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-label={name}
-                  aria-pressed={player.shirtColor?.toUpperCase() === color}
-                  style={{ backgroundColor: color }}
-                  onClick={() => onShirtColorChange(color)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {player && (
-        <div className="field badge-field">
-          <span id="badge-label" className="field-label">
-            Badge
-          </span>
-          <div
-            className="badge-category-selector"
-            role="group"
-            aria-labelledby="badge-label"
-          >
-            {(['none', 'club', 'flag'] as const).map((category) => (
-              <button
-                key={category}
-                type="button"
-                className={badgeCategory === category ? 'is-active' : ''}
-                aria-pressed={badgeCategory === category}
-                onClick={() => chooseBadgeCategory(category)}
-              >
-                {category === 'none'
-                  ? 'None'
-                  : category === 'club'
-                    ? 'Club'
-                    : 'Flag'}
-              </button>
-            ))}
-          </div>
-          {badgeCategory !== 'none' && (
-            <div className="badge-picker">
-              <label className="visually-hidden" htmlFor="badge-search">
-                Search {badgeCategory === 'flag' ? 'flags' : 'clubs'}
-              </label>
-              <input
-                id="badge-search"
-                type="search"
-                autoComplete="off"
-                placeholder={`Search ${badgeCategory === 'flag' ? 'flags' : 'clubs'}`}
-                value={badgeSearch}
-                onChange={(event) => setBadgeSearch(event.currentTarget.value)}
-              />
-              {badgeCategory === 'club' && clubCatalogStatus === 'loading' && (
-                <LoadingMark label="Loading club catalogue…" />
-              )}
-              {badgeCategory === 'club' &&
-                clubCatalogStatus === 'unavailable' && (
-                  <p className="badge-unavailable" role="alert">
-                    Club catalogue unavailable. Reload the page to retry; player
-                    names and flags remain available.
-                  </p>
-                )}
-              {player.badge &&
-                !selectedBadge &&
-                clubCatalogStatus === 'ready' && (
-                  <p className="badge-unavailable" role="status">
-                    This saved badge is unavailable. Choose another or None.
-                  </p>
-                )}
+        <div className="player-options">
+          <details name="player-settings">
+            <summary id="badge-label">Badge</summary>
+            <div className="field badge-field">
               <div
-                className="badge-results"
+                className="badge-category-selector"
                 role="group"
-                aria-label={`${badgeCategory === 'flag' ? 'Flag' : 'Club'} results`}
-                aria-busy={
-                  badgeCategory === 'club' &&
-                  clubCatalogStatus === 'loading'
-                }
+                aria-labelledby="badge-label"
               >
-                {badgeCategory === 'club' &&
-                clubCatalogStatus !== 'ready' ? null : badgeResults.length > 0 ? (
-                  badgeResults.map((badge) => (
-                    <button
-                      key={badge.id}
-                      type="button"
-                      className="badge-result"
-                      aria-pressed={
-                        player.badge?.category === badge.category &&
-                        player.badge.id === badge.id
-                      }
-                      onClick={() =>
-                        onBadgeChange({
-                          category: badge.category,
-                          id: badge.id,
-                        })
-                      }
-                    >
-                      <img src={badge.image} alt="" aria-hidden="true" />
-                      <span>{badge.name}</span>
-                    </button>
-                  ))
-                ) : (
-                  <p className="badge-empty-results" role="status">
-                    No {badgeCategory === 'flag' ? 'flags' : 'clubs'} match
-                    this search.
-                  </p>
+                {(['none', 'club', 'flag'] as const).map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    className={badgeCategory === category ? 'is-active' : ''}
+                    aria-pressed={badgeCategory === category}
+                    onClick={() => chooseBadgeCategory(category)}
+                  >
+                    {category === 'none'
+                      ? 'None'
+                      : category === 'club'
+                        ? 'Club'
+                        : 'Flag'}
+                  </button>
+                ))}
+              </div>
+              {badgeCategory !== 'none' && (
+                <div className="badge-picker">
+                  <label className="visually-hidden" htmlFor="badge-search">
+                    Search {badgeCategory === 'flag' ? 'flags' : 'clubs'}
+                  </label>
+                  <input
+                    id="badge-search"
+                    type="search"
+                    autoComplete="off"
+                    placeholder={`Search ${badgeCategory === 'flag' ? 'flags' : 'clubs'}`}
+                    value={badgeSearch}
+                    onKeyDown={handleSearchKey}
+                    onChange={(event) => setBadgeSearch(event.currentTarget.value)}
+                  />
+                  {badgeCategory === 'club' && clubCatalogStatus === 'loading' && (
+                    <LoadingMark label="Loading club catalogue…" />
+                  )}
+                  {badgeCategory === 'club' &&
+                    clubCatalogStatus === 'unavailable' && (
+                      <p className="badge-unavailable" role="alert">
+                        Club catalogue unavailable. Reload the page to retry; player
+                        names and flags remain available.
+                      </p>
+                    )}
+                  {player.badge &&
+                    !selectedBadge &&
+                    clubCatalogStatus === 'ready' && (
+                      <p className="badge-unavailable" role="status">
+                        This saved badge is unavailable. Choose another or None.
+                      </p>
+                    )}
+                  <div
+                    className="badge-results"
+                    role="group"
+                    aria-label={`${badgeCategory === 'flag' ? 'Flag' : 'Club'} results`}
+                    aria-busy={
+                      badgeCategory === 'club' &&
+                      clubCatalogStatus === 'loading'
+                    }
+                  >
+                    {badgeCategory === 'club' &&
+                    clubCatalogStatus !== 'ready' ? null : badgeResults.length > 0 ? (
+                      badgeResults.map((badge) => (
+                        <button
+                          key={badge.id}
+                          type="button"
+                          className="badge-result"
+                          aria-pressed={
+                            player.badge?.category === badge.category &&
+                            player.badge.id === badge.id
+                          }
+                          onClick={() =>
+                            onBadgeChange({
+                              category: badge.category,
+                              id: badge.id,
+                            })
+                          }
+                        >
+                          <img src={badge.image} alt="" aria-hidden="true" />
+                          <span>{badge.name}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="badge-empty-results" role="status">
+                        No {badgeCategory === 'flag' ? 'flags' : 'clubs'} match
+                        this search.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </details>
+          <details name="player-settings">
+            <summary>Appearance</summary>
+            <label className="captain-toggle">
+              <input type="checkbox" checked={captain} onChange={onToggleCaptain} />
+              Captain
+            </label>
+            <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
+            {!player.marker && (
+              <div className="shirt-color">
+                <label htmlFor="shirt-color">{kitLabel} color</label>
+                <input
+                  id="shirt-color"
+                  type="color"
+                  value={
+                    shirtColor(player, slot.id === 'gk') ??
+                    defaultColor(lineupStyle, slot.id === 'gk')
+                  }
+                  onChange={(event) => onShirtColorChange(event.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-pressed={!player.shirtColor}
+                  aria-label={`Automatic ${kitLabel.toLowerCase()} color`}
+                  onClick={() => onShirtColorChange(undefined)}
+                >
+                  Auto
+                </button>
+                {lineupStyle === 'kartoflisko' && (
+                  <div className="sack-colors" role="group" aria-label="Sack presets">
+                    {Object.entries(SACK_COLORS).map(([name, color]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-label={name}
+                        aria-pressed={player.shirtColor?.toUpperCase() === color}
+                        style={{ backgroundColor: color }}
+                        onClick={() => onShirtColorChange(color)}
+                      />
+                    ))}
+                  </div>
                 )}
               </div>
+            )}
+          </details>
+          <details name="player-settings">
+            <summary>Swap</summary>
+            <div className="field swap-field">
+              <label htmlFor="swap-target">Swap with</label>
+              <select
+                id="swap-target"
+                value={swapTargetId}
+                onChange={(event) => {
+                  const target = swapOptions.find(
+                    (option) => option.id === event.currentTarget.value,
+                  )
+                  if (!target) return
+                  onSwap(target.id)
+                  setSwapTargetId('')
+                }}
+              >
+                <option value="" disabled>
+                  Choose a position
+                </option>
+                {swapOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </div>
-      )}
-
-      {player && (
-        <div className="field swap-field">
-          <label htmlFor="swap-target">Swap with</label>
-          <select
-            id="swap-target"
-            value={swapTargetId}
-            onChange={(event) => {
-              const target = swapOptions.find(
-                (option) => option.id === event.currentTarget.value,
-              )
-              if (!target) return
-              onSwap(target.id)
-              setSwapTargetId('')
-            }}
-          >
-            <option value="" disabled>
-              Choose a position
-            </option>
-            {swapOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          </details>
         </div>
       )}
 

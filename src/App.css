@@ -584,8 +584,32 @@
   color: var(--page);
 }
 
-.badge-field {
+.player-options {
   margin-top: 16px;
+  max-height: clamp(180px, 33dvh, 320px);
+  overflow-y: auto;
+  scroll-padding: 6px;
+  border-block: 1px solid var(--rule);
+}
+
+.player-options details + details {
+  border-top: 1px solid var(--rule);
+}
+
+.player-options summary {
+  padding: 12px 6px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.player-options summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.player-options details[open] {
+  padding-bottom: 12px;
 }
 
 .field-label {
@@ -652,10 +676,7 @@
 
 .badge-results {
   display: grid;
-  max-height: 170px;
   margin-top: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   gap: 4px;
 }
 
@@ -695,12 +716,15 @@
   color: var(--accent-text);
 }
 
-.swap-field {
-  margin-top: 16px;
-}
-
 .player-editor-actions {
-  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  bottom: 0;
+  background: var(--page);
+  padding-block: 8px;
+  margin-top: 4px;
 }
 
 .next-position-button {
@@ -749,8 +773,8 @@
 }
 
 .clear-player-button {
+  flex-shrink: 0;
   min-height: 44px;
-  margin-top: 7px;
   padding: 4px 0;
   color: var(--ink);
   background: transparent;
