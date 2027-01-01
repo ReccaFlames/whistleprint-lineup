@@ -1993,6 +1993,61 @@
   }
 }
 
+.role-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .role-fields {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .role-fields .field {
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .role-fields .field select {
+    padding-inline: 8px;
+  }
+}
+
+.role-legend {
+  display: flex;
+  flex-wrap: wrap;
+  text-align: center;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 14px;
+  color: #fff;
+  background: #12221c;
+  border-radius: 6px;
+  font: 700 15px/1.35 "Inter", sans-serif;
+}
+
+.role-legend > div {
+  flex: 1 1 max(124px, calc((100% - 24px) / 3));
+  min-width: 0;
+}
+
+.role-legend dt {
+  color: #ff916e;
+  font-size: 12px;
+}
+
+.role-legend dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-roles summary,
 .team-colors summary {
   cursor: pointer;
   padding-block: 12px;
