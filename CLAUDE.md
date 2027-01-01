@@ -38,6 +38,17 @@ Start each comment with its severity. Then give the trigger, the result and the 
 - Design source files in `docs/lineup/**/artboards` and `docs/lineup/**/references`.
 - Generated or vendored content: `package-lock.json` details, fonts, licences, club crests.
 
+### Use the app
+
+The review workflow builds the pull request and serves it to two browsers: a desktop and a phone with touch. Use them when a change can affect behaviour or appearance. Skip them for changes to docs, tests or workflows only.
+
+1. Do what the linked issue describes, as a user would, on desktop and on the phone. Then try to break it: empty, long and repeated input, undo, reload, switching styles halfway.
+2. Check the flows next to the change that could have broken. For visual changes, look at every style.
+3. If the change can reach the PNG, download it, open it and compare it with the pitch.
+4. Read the console for errors.
+
+Spend effort in proportion to the change. Repeat a suspected bug once from a fresh page before reporting it, and give the exact steps.
+
 ### Be honest about evidence
 
-A review reads code and does not run the app. Never claim a visual or browser check passed. List what a person should check by hand, for example the downloaded PNG or dragging on a phone.
+Say what was seen in the app, what follows only from the code, and what was not checked. Never claim a check that was not done. Both browsers are Chrome, and the phone is emulated. Real phones, Safari, screen readers and the on-screen keyboard still need a person.
