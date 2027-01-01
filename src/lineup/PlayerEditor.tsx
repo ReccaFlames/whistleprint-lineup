@@ -43,7 +43,7 @@ type PlayerEditorProps = {
   teamColors: TeamColors
   lineupStyle: LineupStyle
   onMarkerChange: (marker: Player['marker']) => void
-  onShirtColorChange: (color: string | undefined) => void
+  onShirtColorChange: (color: string | undefined, continuous?: boolean) => void
   onBadgeChange: (badge: BadgeReference | undefined) => void
   onSwap: (targetSlotId: SlotId) => void
   onClear: () => void
@@ -374,7 +374,7 @@ export function PlayerEditor({
                     shirtColor(player, slot.id === 'gk', teamColors) ??
                     defaultColor(lineupStyle, slot.id === 'gk')
                   }
-                  onChange={(event) => onShirtColorChange(event.target.value)}
+                  onChange={(event) => onShirtColorChange(event.target.value, true)}
                 />
                 <button
                   type="button"

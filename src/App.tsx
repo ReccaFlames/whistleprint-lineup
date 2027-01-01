@@ -1,5 +1,5 @@
 import { Whistle } from './whistleprint-loader'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import './App.css'
 import fullLogo from './assets/brand/whistleprint-logo.svg'
 import darkLogo from './assets/brand/whistleprint-logo-dark.svg'
@@ -7,6 +7,7 @@ import compactMark from './assets/brand/whistleprint-mark.svg'
 import { Pitch, type PitchHandle } from './lineup/Pitch'
 import { defaultColor, type TeamColors } from './lineup/shirtColors'
 import { useRecentBadges } from './lineup/recentBadges'
+import { startHistory, recordEdit, stepHistory, type History } from './lineup/history'
 import { PasteLineup } from './lineup/PasteLineup'
 import { applyPlayers } from './lineup/paste'
 import { PlayerEditor } from './lineup/PlayerEditor'
@@ -29,7 +30,6 @@ import {
   isLineupAdjusted,
   moveSlot,
   resetPositions,
-  restoreFormation,
   swapPlayers,
   toggleCaptain,
   updatePlayerBadge,
@@ -38,7 +38,6 @@ import {
   updatePlayerNumber,
   updatePitchLabel,
   type BadgeReference,
-  type FormationUndo,
   type Lineup,
   type PitchPosition,
   type SlotId,
@@ -101,7 +100,7 @@ function StyleSelector({ options, value, onChange }: {
     trigger.current?.focus()
   }
 
-  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+  function navigate(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
       event.stopPropagation()
       close()
@@ -169,12 +168,13 @@ function App() {
     (style) => style.available || isOprawaPreview,
   )
   const [initialDraft] = useState(loadDraft)
-  const [lineup, setLineup] = useState(initialDraft.lineup)
+  const [history, setHistory] = useState(() => startHistory(initialDraft.lineup))
+  const lineup = history.present
+  const historyRef = useRef(history)
+  const editingField = useRef<string | null>(null)
   const [draftStatus, setDraftStatus] = useState(initialDraft.status)
   const [selectedSlotId, setSelectedSlotId] = useState<SlotId | null>(null)
   const [pasting, setPasting] = useState(false)
-  const [beforePaste, setBeforePaste] = useState<Lineup | null>(null)
-  const [formationUndo, setFormationUndo] = useState<FormationUndo | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
@@ -211,7 +211,6 @@ function App() {
   const newLineupButtonRef = useRef<HTMLButtonElement>(null)
   const newLineupDialogRef = useRef<HTMLDialogElement>(null)
   const selectionToRestore = useRef<SlotId | null>(null)
-  const lineupRef = useRef(initialDraft.lineup)
   const formationSlots = getFormationSlots(lineup.formation)
   const selectedSlot = formationSlots.find((slot) => slot.id === selectedSlotId)
   const selectedPlayer = selectedSlotId ? lineup.players[selectedSlotId] : undefined
@@ -293,18 +292,51 @@ function App() {
     setStylePreferenceUnavailable(!saveStylePreference(style))
   }
 
-  function commitLineup(update: (current: Lineup) => Lineup) {
-    const current = lineupRef.current
-    const next = update(current)
-    if (next === current) return
-
-    setBeforePaste(null)
-    lineupRef.current = next
-    setLineup(next)
-    setDraftStatus(saveDraft(next) ? 'saved' : 'unavailable')
+  function saveHistory(next: History) {
+    historyRef.current = next
+    setHistory(next)
+    setDraftStatus(saveDraft(next.present) ? 'saved' : 'unavailable')
   }
 
-  function handleEditorKeyDown(event: KeyboardEvent<HTMLElement>) {
+  function commitLineup(update: (current: Lineup) => Lineup, field: string | null = null) {
+    const current = historyRef.current
+    const next = recordEdit(current, update(current.present), field !== null && editingField.current === field)
+    if (next === current) return
+    editingField.current = field
+    saveHistory(next)
+  }
+
+  function navigateHistory(direction: 'undo' | 'redo') {
+    const current = historyRef.current
+    const next = stepHistory(current, direction)
+    if (next === current) return
+    editingField.current = null
+    saveHistory(next)
+    setSelectedSlotId(null)
+    setAnnouncement(direction === 'undo' ? 'Edit undone.' : 'Edit redone.')
+  }
+
+  const handleHistoryKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || event.altKey ||
+        !(event.ctrlKey || event.metaKey) || pasting || showNewLineupDialog) return
+    const target = event.target
+    if (target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=color])'))) return
+    const key = event.key.toLowerCase()
+    if (key !== 'z' && !(event.ctrlKey && key === 'y')) return
+    event.preventDefault()
+    navigateHistory(event.shiftKey || key === 'y' ? 'redo' : 'undo')
+  })
+
+  useEffect(() => {
+    function listen(event: KeyboardEvent) {
+      handleHistoryKey(event)
+    }
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
+  function handleEditorKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
       event.preventDefault()
       closeEditor()
@@ -332,14 +364,15 @@ function App() {
   }
 
   function handleNameChange(slotId: SlotId, name: string, number: string) {
-    const newPlayerId = lineupRef.current.players[slotId]?.id ?? crypto.randomUUID()
+    const newPlayerId = historyRef.current.present.players[slotId]?.id ?? crypto.randomUUID()
     commitLineup((current) =>
       assignPlayer(current, slotId, name, number, newPlayerId),
+      `name-${slotId}`,
     )
   }
 
   function handleNumberChange(slotId: SlotId, number: string) {
-    commitLineup((current) => updatePlayerNumber(current, slotId, number))
+    commitLineup((current) => updatePlayerNumber(current, slotId, number), `number-${slotId}`)
   }
 
   function handleBadgeChange(
@@ -367,22 +400,7 @@ function App() {
   function handleFormationChange(value: string) {
     if (!isFormationId(value) || value === lineup.formation) return
 
-    setFormationUndo({
-      formation: lineup.formation,
-      positions: { ...lineup.positions },
-    })
     commitLineup((current) => changeFormation(current, value))
-  }
-
-  function handleUndoFormation() {
-    if (beforePaste) {
-      commitLineup(() => beforePaste)
-      setSelectedSlotId(null)
-      return
-    }
-    if (!formationUndo) return
-    commitLineup((current) => restoreFormation(current, formationUndo))
-    setFormationUndo(null)
   }
 
   function handleSwapSlots(sourceSlotId: SlotId, targetSlotId: SlotId) {
@@ -448,7 +466,7 @@ function App() {
       if (color) updated[key] = color
       else delete updated[key]
       return updated
-    })
+    }, color ? key : null)
   }
 
   function handleNewLineup() {
@@ -467,9 +485,9 @@ function App() {
   }
 
   function startNewLineup() {
-    commitLineup(() => createEmptyLineup())
+    editingField.current = null
+    saveHistory(startHistory(createEmptyLineup()))
     setSelectedSlotId(null)
-    setFormationUndo(null)
     setAnnouncement('')
     feedback.current?.clear()
     selectionToRestore.current = null
@@ -477,7 +495,8 @@ function App() {
   }
 
   return (
-    <div className="app-shell" data-style={lineupStyle}>
+    <div className="app-shell" data-style={lineupStyle}
+      onBlurCapture={() => { editingField.current = null }}>
       {lineupStyle === 'oprawa' && (
         <style>{`
           @font-face {
@@ -601,7 +620,7 @@ function App() {
                       commitLineup((current) => ({
                         ...current,
                         title,
-                      }))
+                      }), 'title')
                     }}
                   />
                 </div>
@@ -639,12 +658,11 @@ function App() {
               >
                 Reset positions
               </button>
-              <button
-                type="button"
-                onClick={handleUndoFormation}
-                disabled={!formationUndo && !beforePaste}
-              >
-                {beforePaste ? 'Undo paste' : 'Undo formation'}
+              <button type="button" onClick={() => navigateHistory('undo')} disabled={!history.past.length}>
+                Undo
+              </button>
+              <button type="button" onClick={() => navigateHistory('redo')} disabled={!history.future.length}>
+                Redo
               </button>
               <button type="button" onClick={() => setPasting(true)}>
                 Paste XI
@@ -740,7 +758,7 @@ function App() {
                   complete={assignments.length === formationSlots.length}
                   mobile={isMobile}
                   onPitchLabelChange={(label) =>
-                    commitLineup((current) => updatePitchLabel(current, selectedSlotId, label))
+                    commitLineup((current) => updatePitchLabel(current, selectedSlotId, label), `label-${selectedSlotId}`)
                   }
                   onNameChange={(name, number) =>
                     handleNameChange(selectedSlotId, name, number)
@@ -754,9 +772,10 @@ function App() {
                     )
                   }
                   lineupStyle={lineupStyle}
-                  onShirtColorChange={(color) =>
+                  onShirtColorChange={(color, continuous) =>
                     commitLineup((current) =>
                       updateShirtColor(current, selectedSlotId, color),
+                      continuous ? `shirt-${selectedSlotId}` : null,
                     )
                   }
                   onBadgeChange={(badge) =>
@@ -780,8 +799,6 @@ function App() {
           onCancel={() => setPasting(false)}
           onApply={(assignments) => {
             commitLineup((current) => applyPlayers(current, assignments))
-            setBeforePaste(lineup)
-            setFormationUndo(null)
             setSelectedSlotId(null)
             setPasting(false)
           }}
