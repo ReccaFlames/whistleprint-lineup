@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+
+export async function checkLineupProgress(page, url) {
+  await page.goto(url, { waitUntil: 'networkidle' })
+  const count = page.locator('.lineup-count [aria-hidden]')
+  const name = page.locator('#player-name')
+  const number = page.locator('#player-number')
+  const warning = page.locator('#number-warning')
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0)
+  const activate = (element) => touch ? element.tap() : element.click()
+  assert.equal(await count.textContent(), '0/11')
+  await activate(page.locator('[data-slot-id=gk]'))
+  await name.fill('Marta')
+  assert.equal(await count.textContent(), '1/11')
+  await number.fill('7')
+  assert.equal(await warning.textContent(), '')
+  await number.press('Enter')
+  await name.fill('Jo')
+  assert.equal(await warning.textContent(), '')
+  await number.fill('07')
+  assert.match(await warning.textContent(), /Marta \(GK\)/)
+  await number.fill('')
+  assert.equal(await warning.textContent(), '')
+  await number.fill('7')
+  assert.equal(await count.textContent(), '2/11')
+  await activate(page.locator('summary').filter({ hasText: 'Swap' }))
+  await page.locator('#swap-target').selectOption('gk')
+  assert.equal(await count.textContent(), '2/11')
+  assert.match(await warning.textContent(), /Marta \(LB\)/)
+  if (touch) await page.keyboard.press('Escape')
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    activate(page.locator('.download-button')),
+  ])
+  assert.equal(await file.failure(), null)
+  await activate(page.locator('.download-notice button'))
+  if (touch) await activate(page.locator('[data-slot-id=gk]'))
+  await number.fill('8')
+  assert.equal(await warning.textContent(), '')
+  await activate(page.locator('.clear-player-button'))
+  assert.equal(await count.textContent(), '1/11')
+}

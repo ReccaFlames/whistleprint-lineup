@@ -32,6 +32,7 @@ type PlayerEditorProps = {
   clubCatalog: readonly BadgeCatalogEntry[]
   clubCatalogStatus: ClubCatalogStatus
   swapOptions: SwapOption[]
+  assignments: readonly { id: SlotId; role: string; player: Player }[]
   complete: boolean
   mobile: boolean
   onPitchLabelChange: (value: string) => void
@@ -57,6 +58,7 @@ export function PlayerEditor({
   availableBadge,
   clubCatalogStatus,
   swapOptions,
+  assignments,
   complete,
   mobile,
   onPitchLabelChange,
@@ -76,6 +78,11 @@ export function PlayerEditor({
   const fontReady = useLabelFonts(lineupStyle)
   const [name, setName] = useState(player?.name ?? '')
   const [number, setNumber] = useState(player?.number ?? '')
+  const conflicts = number
+    ? assignments.filter(({ id, player }) =>
+        id !== slot.id && player.number && Number(player.number) === Number(number),
+      )
+    : []
   const [swapTargetId, setSwapTargetId] = useState('')
   const [badgeCategory, setBadgeCategory] = useState<
     BadgeCategory | 'none'
@@ -175,7 +182,7 @@ export function PlayerEditor({
             autoComplete="off"
             maxLength={2}
             pattern="[0-9]{0,2}"
-            aria-describedby="player-number-hint"
+            aria-describedby="player-number-hint number-warning"
             value={number}
             onChange={handleNumberChange}
             onKeyDown={handleEntryKey}
@@ -184,6 +191,16 @@ export function PlayerEditor({
             Optional, one or two digits.
           </span>
         </div>
+      </div>
+
+      <div id="number-warning" role="status">
+        {conflicts.length > 0 && (
+          <span>
+            Number {number} is also used by {conflicts.map(({ player, role }) =>
+              `${player.name} (${role})`,
+            ).join(', ')}.
+          </span>
+        )}
       </div>
 
       {player && (
