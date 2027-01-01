@@ -39,6 +39,6 @@ export async function checkPasteLineup(page, url) {
   assert.equal(players.st.number, '8')
   assert.equal(players.lcb.name, 'Gabriel')
   assert.equal(players.lcb.number, undefined)
-  await activate(button('Undo paste'))
+  await activate(button('Undo'))
   assert.equal(await draft(), original)
 }

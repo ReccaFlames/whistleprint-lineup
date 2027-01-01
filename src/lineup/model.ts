@@ -30,11 +30,6 @@ export type PitchPosition = {
   y: number
 }
 
-export type FormationUndo = {
-  formation: FormationId
-  positions: Partial<Record<SlotId, PitchPosition>>
-}
-
 type FormationSlot = PitchPosition & {
   name: string
   role: string
@@ -334,17 +329,6 @@ export function changeFormation(
 ): Lineup {
   if (lineup.formation === formation) return lineup
   return { ...lineup, formation, positions: {} }
-}
-
-export function restoreFormation(
-  lineup: Lineup,
-  previous: FormationUndo,
-): Lineup {
-  return {
-    ...lineup,
-    formation: previous.formation,
-    positions: { ...previous.positions },
-  }
 }
 
 export function moveSlot(

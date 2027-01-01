@@ -7,6 +7,7 @@ import { checkDownloadNotices, checkPendingDownload } from './download-notices.m
 import { checkImageActions } from './image-actions.mjs'
 import { checkLineupProgress } from './lineup-progress.mjs'
 import { checkRecentBadges } from './recent-badges.mjs'
+import { checkHistory } from './history.mjs'
 import { checkPasteLineup } from './paste-lineup.mjs'
 import { checkPlayerEntry } from './player-entry.mjs'
 
@@ -49,6 +50,13 @@ test('copy and share, player entry, PNG download notices, style selection, dismi
   await checkPendingDownload(page, server.resolvedUrls.local[0])
   await checkStyleSelector(page, server.resolvedUrls.local[0])
   await checkMobileDrag(page, server.resolvedUrls.local[0])
+  const historyPage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  await checkHistory(historyPage, server.resolvedUrls.local[0])
+
   const badgePage = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,
