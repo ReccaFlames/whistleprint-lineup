@@ -5,6 +5,7 @@ import { checkMobileDrag } from './mobile-drag.mjs'
 import { checkStyleSelector } from './style-selector.mjs'
 import { checkDownloadNotices, checkPendingDownload } from './download-notices.mjs'
 import { checkImageActions } from './image-actions.mjs'
+import { checkLineupProgress } from './lineup-progress.mjs'
 import { checkPlayerEntry } from './player-entry.mjs'
 
 // Playwright can live outside the project via NODE_PATH. See README.md.
@@ -36,6 +37,8 @@ test('copy and share, player entry, PNG download notices, style selection, dismi
     isMobile: true,
     hasTouch: true,
   })
+  await checkLineupProgress(page, server.resolvedUrls.local[0])
+  await page.evaluate(() => localStorage.removeItem('whistleprint.lineup.v1'))
   await checkPlayerEntry(page, server.resolvedUrls.local[0])
   await page.evaluate(() => localStorage.removeItem('whistleprint.lineup.v1'))
   await checkDownloadNotices(page, server.resolvedUrls.local[0])

@@ -22,7 +22,6 @@ import {
   createEmptyLineup,
   findNextEmptySlot,
   getFormationSlots,
-  isLineupComplete,
   isFormationId,
   isLineupAdjusted,
   moveSlot,
@@ -210,7 +209,10 @@ function App() {
   const formationSlots = getFormationSlots(lineup.formation)
   const selectedSlot = formationSlots.find((slot) => slot.id === selectedSlotId)
   const selectedPlayer = selectedSlotId ? lineup.players[selectedSlotId] : undefined
-  const complete = isLineupComplete(lineup)
+  const assignments = formationSlots.flatMap(({ id, role }) => {
+    const player = lineup.players[id]
+    return player ? [{ id, role, player }] : []
+  })
   const adjusted = isLineupAdjusted(lineup)
   const swapOptions =
     selectedSlotId && selectedPlayer
@@ -592,7 +594,15 @@ function App() {
                 </div>
               )}
               <div className="field formation-field">
-                <label htmlFor="formation">Formation</label>
+                <div className="formation-heading">
+                  <label htmlFor="formation">Formation</label>
+                  <span className="lineup-count" role="status">
+                    <span aria-hidden="true">{assignments.length}/{formationSlots.length}</span>
+                    <span className="visually-hidden">
+                      {assignments.length} of {formationSlots.length} positions filled
+                    </span>
+                  </span>
+                </div>
                 <select
                   id="formation"
                   value={lineup.formation}
@@ -708,7 +718,8 @@ function App() {
                   clubCatalog={clubCatalog}
                   clubCatalogStatus={clubCatalogStatus}
                   swapOptions={swapOptions}
-                  complete={complete}
+                  assignments={assignments}
+                  complete={assignments.length === formationSlots.length}
                   mobile={isMobile}
                   onPitchLabelChange={(label) =>
                     commitLineup((current) => updatePitchLabel(current, selectedSlotId, label))
