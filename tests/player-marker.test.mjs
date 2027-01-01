@@ -7,7 +7,7 @@ const server = await createServer({
   server: { middlewareMode: true, ws: false },
 })
 after(() => server.close())
-const { createEmptyLineup, updatePlayerMarker, updatePlayerBadge, swapPlayers, toggleCaptain, clearPlayer } =
+const { createEmptyLineup, updatePitchLabel, updatePlayerMarker, updatePlayerBadge, swapPlayers, toggleCaptain, clearPlayer } =
   await server.ssrLoadModule('/src/lineup/model.ts')
 const { loadDraft, saveDraft } = await server.ssrLoadModule('/src/lineup/storage.ts')
 
@@ -84,4 +84,22 @@ test('custom thumbnails stay outside the draft and are removed with the marker',
   assert.deepEqual(loadDraft().lineup, xi)
   assert.ok(saveDraft(updatePlayerMarker(marked, 'lb', undefined)))
   assert.equal(data.size, 1)
+})
+
+test('pitch labels follow players through swaps and reloads without replacing names', (t) => {
+  const data = new Map()
+  globalThis.window = { localStorage: {
+    getItem: key => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  } }
+  t.after(() => { delete globalThis.window })
+  const xi = createEmptyLineup()
+  xi.players.st = { id: 'a', name: 'Robert Lewandowski' }
+  xi.players.lb = { id: 'b', name: 'Łukasz' }
+  const moved = swapPlayers(updatePitchLabel(xi, 'st', ' Lewy '), 'st', 'lb')
+  assert.ok(saveDraft(moved))
+  const restored = loadDraft().lineup
+  assert.deepEqual(restored.players.lb, { ...xi.players.st, pitchLabel: 'Lewy' })
+  assert.deepEqual(restored.players.st, xi.players.lb)
+  assert.deepEqual(updatePitchLabel(restored, 'lb', '  ').players.lb, xi.players.st)
 })

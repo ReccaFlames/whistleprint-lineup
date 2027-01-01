@@ -347,7 +347,7 @@ function fitOprawaExportLabels(pitch: SVGSVGElement, lineup: Lineup) {
     }
 
     const badge = marker.querySelector<SVGImageElement>('.player-badge')
-    const layout = fitOprawaLabel(player.name, Boolean(badge), true)
+    const layout = fitOprawaLabel(player.pitchLabel ?? player.name, Boolean(badge), true)
     nameplate.setAttribute('href', OPRAWA_ASSETS.nameplates.normal)
     nameplate.setAttribute('x', String(-layout.plateWidth / 2))
     nameplate.setAttribute('y', '9')

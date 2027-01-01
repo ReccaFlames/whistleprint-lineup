@@ -1,4 +1,5 @@
 import { LoadingMark } from '../whistleprint-loader'
+import { fitPlayerLabel, useLabelFonts } from './playerLabel'
 import { PlayerMarker } from './PlayerMarker'
 import { defaultColor, shirtColor, SACK_COLORS } from './shirtColors'
 import type { LineupStyle } from './stylePreference'
@@ -27,11 +28,13 @@ type PlayerEditorProps = {
   player: Player | undefined
   captain: boolean
   onToggleCaptain: () => void
+  availableBadge: (badge: BadgeCatalogEntry | undefined) => BadgeCatalogEntry | undefined
   clubCatalog: readonly BadgeCatalogEntry[]
   clubCatalogStatus: ClubCatalogStatus
   swapOptions: SwapOption[]
   complete: boolean
   mobile: boolean
+  onPitchLabelChange: (value: string) => void
   onNameChange: (name: string, number: string) => void
   onNumberChange: (number: string) => void
   lineupStyle: LineupStyle
@@ -50,10 +53,12 @@ export function PlayerEditor({
   captain,
   onToggleCaptain,
   clubCatalog,
+  availableBadge,
   clubCatalogStatus,
   swapOptions,
   complete,
   mobile,
+  onPitchLabelChange,
   onNameChange,
   onNumberChange,
   lineupStyle,
@@ -66,6 +71,7 @@ export function PlayerEditor({
   onClose,
 }: PlayerEditorProps) {
   const kitLabel = lineupStyle === 'kartoflisko' ? 'Sack' : 'Shirt'
+  const fontReady = useLabelFonts(lineupStyle)
   const [name, setName] = useState(player?.name ?? '')
   const [number, setNumber] = useState(player?.number ?? '')
   const [swapTargetId, setSwapTargetId] = useState('')
@@ -279,6 +285,20 @@ export function PlayerEditor({
           </details>
           <details name="player-settings">
             <summary>Appearance</summary>
+            <div className="field pitch-label-field">
+              <label htmlFor="pitch-label">Pitch label (optional)</label>
+              <input
+                key={player.id}
+                id="pitch-label"
+                placeholder="Use player name"
+                defaultValue={player.pitchLabel}
+                onChange={(event) => onPitchLabelChange(event.currentTarget.value)}
+                aria-describedby="pitch-label-preview"
+              />
+              <span id="pitch-label-preview">
+                Preview: {fitPlayerLabel(player, lineupStyle, Boolean(availableBadge(selectedBadge) && !player.marker), fontReady).text}
+              </span>
+            </div>
             <label className="captain-toggle">
               <input type="checkbox" checked={captain} onChange={onToggleCaptain} />
               Captain

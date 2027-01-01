@@ -136,13 +136,16 @@ function parsePlayers(
         playerValue,
         version === 1
           ? ['id', 'name', 'number']
-          : ['id', 'name', 'number', 'badge', 'shirtColor', 'marker'],
+          : ['id', 'name', 'number', 'badge', 'shirtColor', 'marker', 'pitchLabel'],
       ) ||
       typeof playerValue.id !== 'string' ||
       playerValue.id.length === 0 ||
       typeof playerValue.name !== 'string' ||
       playerValue.name.trim() !== playerValue.name ||
       playerValue.name.length === 0 ||
+      (playerValue.pitchLabel !== undefined &&
+        (typeof playerValue.pitchLabel !== 'string' ||
+          !playerValue.pitchLabel || playerValue.pitchLabel.trim() !== playerValue.pitchLabel)) ||
       (playerValue.number !== undefined &&
         (typeof playerValue.number !== 'string' ||
           !/^\d{1,2}$/.test(playerValue.number))) ||
@@ -163,6 +166,7 @@ function parsePlayers(
     const player: Player = {
       id: playerValue.id,
       name: playerValue.name,
+      ...(playerValue.pitchLabel && { pitchLabel: playerValue.pitchLabel }),
       ...(playerValue.number === undefined
         ? {}
         : { number: playerValue.number }),
