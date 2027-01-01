@@ -63,6 +63,8 @@ test('manual colors round-trip and invalid draft colors are rejected', (t) => {
   } }
   t.after(() => { delete globalThis.window })
   const lineup = createEmptyLineup()
+  lineup.outfieldColor = '#123456'
+  lineup.goalkeeperColor = '#abcdef'
   lineup.players.gk = { id: 'g', name: 'G', shirtColor: '#0aB123' }
   assert.ok(saveDraft(lineup))
   assert.deepEqual(loadDraft().lineup, lineup)
@@ -94,4 +96,19 @@ test('Kartoflisko persists and invalid style preferences fall back to Profession
   assert.equal(loadStylePreference(), 'kartoflisko')
   saved = 'unknown'
   assert.equal(loadStylePreference(), 'professional')
+})
+
+test('team colors follow slots while manual colors follow players', () => {
+  const xi = createEmptyLineup()
+  xi.players.lb = { id: 'a', name: 'Alex', badge: { category: 'club', id: 'arsenal' } }
+  xi.players.gk = { id: 'b', name: 'Bailey', shirtColor: '#112233' }
+  const team = { ...xi, outfieldColor: '#123456', goalkeeperColor: '#abcdef' }
+  assert.equal(shirtColor(team.players.lb, false, team), '#123456')
+  const moved = swapPlayers(team, 'lb', 'gk')
+  assert.equal(shirtColor(moved.players.gk, true, moved), '#abcdef')
+  assert.equal(shirtColor(moved.players.lb, false, moved), '#112233')
+  const auto = updateShirtColor(moved, 'lb', undefined)
+  assert.equal(shirtColor(auto.players.lb, false, auto), '#123456')
+  delete auto.goalkeeperColor
+  assert.equal(shirtColor(auto.players.gk, true, auto), '#999FA7')
 })

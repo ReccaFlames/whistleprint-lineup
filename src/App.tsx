@@ -5,6 +5,7 @@ import fullLogo from './assets/brand/whistleprint-logo.svg'
 import darkLogo from './assets/brand/whistleprint-logo-dark.svg'
 import compactMark from './assets/brand/whistleprint-mark.svg'
 import { Pitch, type PitchHandle } from './lineup/Pitch'
+import { defaultColor, type TeamColors } from './lineup/shirtColors'
 import { PlayerEditor } from './lineup/PlayerEditor'
 import {
   loadClubCatalog,
@@ -402,9 +403,18 @@ function App() {
     }
   }
 
+  function setTeamColor(key: keyof TeamColors, color?: string) {
+    commitLineup((current) => {
+      const updated = { ...current }
+      if (color) updated[key] = color
+      else delete updated[key]
+      return updated
+    })
+  }
+
   function handleNewLineup() {
     const hasContent =
-      Boolean(lineup.title.trim()) ||
+      Boolean(lineup.title.trim() || lineup.outfieldColor || lineup.goalkeeperColor) ||
       lineup.formation !== '4-3-3' ||
       Object.keys(lineup.players).length > 0 ||
       Object.keys(lineup.positions).length > 0
@@ -580,6 +590,33 @@ function App() {
                 New lineup
               </button>
             </div>
+            <details className="team-colors">
+              <summary>Team colors</summary>
+              {(['outfieldColor', 'goalkeeperColor'] as const).map((key) => {
+                const keeper = key === 'goalkeeperColor'
+                const label = keeper ? 'Goalkeeper' : 'Outfield'
+                return (
+                  <div className="shirt-color" key={key}>
+                    <label htmlFor={key}>{label}</label>
+                    <input
+                      id={key}
+                      type="color"
+                      value={lineup[key] ?? defaultColor(lineupStyle, keeper)}
+                      onChange={(event) => setTeamColor(key, event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Automatic ${label.toLowerCase()} color`}
+                      aria-pressed={!lineup[key]}
+                      onClick={() => setTeamColor(key)}
+                    >
+                      Auto
+                    </button>
+                  </div>
+                )
+              })}
+              <p>Individual colors take priority. Auto uses badge or style colors.</p>
+            </details>
             <p
               className={`draft-status${draftStatus === 'unavailable' || draftStatus === 'recovery-error' ? ' is-error' : ''}`}
               role={
@@ -620,6 +657,7 @@ function App() {
                   key={selectedSlotId}
                   slot={selectedSlot}
                   player={selectedPlayer}
+                  teamColors={lineup}
                   captain={Boolean(selectedPlayer && selectedPlayer.id === lineup.captainId)}
                   onToggleCaptain={() =>
                     commitLineup((current) => toggleCaptain(current, selectedSlotId))

@@ -435,7 +435,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const viewBoxPosition = { x: position.x * 4, y: position.y * 5 }
         const sack = style === 'kartoflisko'
         const keeper = slot.id === 'gk'
-        const color = player && (shirtColor(player, keeper) ??
+        const color = player && (shirtColor(player, keeper, lineup) ??
           (sack ? defaultColor(style, keeper) : undefined))
         const customShirt = player && color
           ? coloredShirt(style, player.id, slot.id === 'gk', color)
