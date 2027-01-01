@@ -31,6 +31,8 @@ type PlayerEditorProps = {
   availableBadge: (badge: BadgeCatalogEntry | undefined) => BadgeCatalogEntry | undefined
   clubCatalog: readonly BadgeCatalogEntry[]
   clubCatalogStatus: ClubCatalogStatus
+  recentIds: Record<BadgeCategory, readonly string[]>
+  onClearRecents: (category: BadgeCategory) => void
   swapOptions: SwapOption[]
   assignments: readonly { id: SlotId; role: string; player: Player }[]
   complete: boolean
@@ -57,6 +59,8 @@ export function PlayerEditor({
   clubCatalog,
   availableBadge,
   clubCatalogStatus,
+  recentIds,
+  onClearRecents,
   swapOptions,
   assignments,
   complete,
@@ -93,6 +97,12 @@ export function PlayerEditor({
     badgeCategory === 'none'
       ? []
       : getBadgeSearchResults(badgeCategory, badgeSearch, clubCatalog)
+
+  const recentBadges = badgeCategory === 'none' || badgeSearch.trim()
+    ? []
+    : recentIds[badgeCategory].flatMap((id) =>
+        badgeResults.filter((badge) => badge.id === id),
+      )
 
   function handleEntryKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -260,6 +270,37 @@ export function PlayerEditor({
                         This saved badge is unavailable. Choose another or None.
                       </p>
                     )}
+                  {recentBadges.length > 0 && (
+                    <div className="recent-badges" role="group" aria-label="Recent badges">
+                      <div className="recent-heading">
+                        Recent
+                        <button
+                          type="button"
+                          aria-label={badgeCategory === 'club' ? 'Clear recent clubs' : 'Clear recent flags'}
+                          onClick={(event) => {
+                            event.currentTarget.closest('.badge-picker')?.querySelector('input')?.focus()
+                            onClearRecents(badgeCategory)
+                          }}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                      <div className="recent-row">
+                        {recentBadges.map(({ id, name, image, category }) => (
+                          <button
+                            key={id}
+                            type="button"
+                            title={name}
+                            aria-label={name}
+                            aria-pressed={player.badge?.category === category && player.badge.id === id}
+                            onClick={() => onBadgeChange({ category, id })}
+                          >
+                            <img src={image} alt="" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div
                     className="badge-results"
                     role="group"
