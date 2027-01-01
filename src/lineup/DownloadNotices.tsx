@@ -1,15 +1,17 @@
+import type { ExportAction } from './pngExport'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 
 type Result = { filename: string; omittedBadgeCount: number }
 type Notice = {
   id: number
+  action: ExportAction
   kind: 'success' | 'warning' | 'error'
   detail: string
   trigger: HTMLButtonElement
 }
 
 export type DownloadFeedback = {
-  show: (result: Result | null, trigger: HTMLButtonElement) => void
+  show: (result: Result | null, trigger: HTMLButtonElement, action: ExportAction, denied?: boolean) => void
   clear: () => void
 }
 
@@ -17,6 +19,8 @@ const durations = { success: 5000, warning: 8000, error: 10000 }
 const icons = { success: '✓', warning: '⚠', error: '!' }
 
 function heading(card: Notice) {
+  if (card.action === 'copy') return card.kind === 'error' ? 'Could not copy image' : 'Image copied'
+  if (card.action === 'share') return card.kind === 'error' ? 'Could not share image' : 'Image shared'
   return card.kind === 'error' ? 'PNG could not be generated' : 'PNG downloaded'
 }
 
@@ -63,12 +67,15 @@ export function DownloadNotices({ ref }: { ref: Ref<DownloadFeedback> }) {
 
   useImperativeHandle(ref, () => ({
     clear: () => setCards([]),
-    show(result, trigger) {
+    show(result, trigger, action, denied) {
       const kind = !result ? 'error' : result.omittedBadgeCount ? 'warning' : 'success'
-      const detail = !result ? 'Your lineup is unchanged. Try again.'
+      const failure = action === 'download' ? 'Your lineup is unchanged. Try again.'
+        : denied ? 'Permission denied. Check browser permissions or use Download PNG.'
+        : 'Try again or use Download PNG.'
+      const detail = !result ? failure
         : result.omittedBadgeCount ? 'One or more badges could not be included.'
         : result.filename
-      const card: Notice = { id: ++nextId.current, kind, detail, trigger }
+      const card: Notice = { id: ++nextId.current, kind, detail, trigger, action }
       setLatestId(card.id)
       setCards((old) => kind === 'success'
         ? [card, ...old.filter((item) => item.kind === 'success' && item.detail !== detail)].slice(0, 3)
@@ -124,7 +131,7 @@ function NoticeStack({ cards, dismiss }: {
           inert={index > 0 && !expanded}>
           <span aria-hidden="true">{icons[card.kind]}</span>
           <div><strong>{heading(card)}</strong><div>{card.detail}</div></div>
-          <button type="button" aria-label="Dismiss download notification"
+          <button type="button" aria-label={`Dismiss ${card.action} notification`}
             onClick={(event) => {
               if (event.currentTarget === document.activeElement) {
                 if (cards.length === 1) card.trigger.focus()

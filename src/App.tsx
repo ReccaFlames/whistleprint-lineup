@@ -13,7 +13,7 @@ import {
   type ClubCatalogStatus,
 } from './lineup/badges'
 import { DownloadNotices, type DownloadFeedback } from './lineup/DownloadNotices'
-import { downloadLineupPng } from './lineup/pngExport'
+import { exportLineupPng, supportsFileShare, supportsImageCopy, type ExportAction } from './lineup/pngExport'
 import {
   FORMATION_OPTIONS,
   assignPlayer,
@@ -174,7 +174,10 @@ function App() {
   const [announcement, setAnnouncement] = useState('')
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
+  const [exportAction, setExportAction] = useState<ExportAction | null>(null)
+  const isExporting = exportAction !== null
+  const [canCopy] = useState(supportsImageCopy)
+  const [canShare] = useState(supportsFileShare)
   const activeDownload = useRef<HTMLButtonElement>(null)
   const feedback = useRef<DownloadFeedback>(null)
   const [lineupStyle, setLineupStyle] = useState<LineupStyle>(() =>
@@ -381,25 +384,24 @@ function App() {
     commitLineup((current) => moveSlot(current, slotId, position))
   }
 
-  async function handleDownloadPng() {
+  async function handleExport(action: ExportAction, trigger: HTMLButtonElement) {
     if (isExporting) return
-
-    setIsExporting(true)
+    setExportAction(action)
+    const target = () => action === 'download' || activeDownload.current?.closest('dialog')
+      ? activeDownload.current : trigger
     try {
       const pitchElement = pitchRef.current?.getSvgElement()
       if (!pitchElement) throw new Error('The pitch is not available.')
-
-      const result = await downloadLineupPng(
-        lineup,
-        pitchElement,
-        lineupStyle,
-      )
-      if (activeDownload.current) feedback.current?.show(result, activeDownload.current)
+      const result = await exportLineupPng(lineup, pitchElement, lineupStyle, action)
+      const button = target()
+      if (button) feedback.current?.show(result, button, action)
     } catch (error) {
-      console.error('PNG export failed.', error)
-      if (activeDownload.current) feedback.current?.show(null, activeDownload.current)
+      if (action === 'share' && error instanceof DOMException && error.name === 'AbortError') return
+      const denied = error instanceof DOMException && error.name === 'NotAllowedError'
+      const button = target()
+      if (button) feedback.current?.show(null, button, action, denied)
     } finally {
-      setIsExporting(false)
+      setExportAction(null)
     }
   }
 
@@ -483,15 +485,15 @@ function App() {
           type="button"
           ref={!showNewLineupDialog ? activeDownload : null}
           className="download-button"
-          onClick={() => void handleDownloadPng()}
+          onClick={(event) => void handleExport('download', event.currentTarget)}
           disabled={isExporting}
         >
-          {isExporting ? (
+          {exportAction === 'download' ? (
             <span className="wp-loader wp-loader--button"><Whistle /></span>
           ) : (
             <span className="download-icon" aria-hidden="true" />
           )}
-          {isExporting ? 'Preparing PNG' : 'Download PNG'}
+          {exportAction === 'download' ? 'Preparing PNG' : 'Download PNG'}
         </button>
       </header>
       {isExporting && !showNewLineupDialog && (
@@ -500,19 +502,37 @@ function App() {
       {!showNewLineupDialog && <DownloadNotices ref={feedback} />}
 
       <main className="workspace">
-        <div className="pitch-frame">
-          <Pitch
-            ref={pitchRef}
-            lineup={lineup}
-            style={lineupStyle}
-            availableBadge={availableBadge}
-            onBadgeError={(image) => setFailedBadgeImages((current) => new Set(current).add(image))}
-            clubCatalog={clubCatalog}
-            selectedSlotId={selectedSlotId}
-            onSelectSlot={setSelectedSlotId}
-            onMoveSlot={handleMoveSlot}
-            onSwapSlots={handleSwapSlots}
-          />
+        <div className="pitch-column">
+          <div className="pitch-frame">
+            <Pitch
+              ref={pitchRef}
+              lineup={lineup}
+              style={lineupStyle}
+              availableBadge={availableBadge}
+              onBadgeError={(image) => setFailedBadgeImages((current) => new Set(current).add(image))}
+              clubCatalog={clubCatalog}
+              selectedSlotId={selectedSlotId}
+              onSelectSlot={setSelectedSlotId}
+              onMoveSlot={handleMoveSlot}
+              onSwapSlots={handleSwapSlots}
+            />
+          </div>
+          {(canCopy || canShare) && (
+            <div className="image-actions">
+              {canCopy && (
+                <button type="button" disabled={isExporting}
+                  onClick={(event) => void handleExport('copy', event.currentTarget)}>
+                  {exportAction === 'copy' ? 'Copying…' : 'Copy image'}
+                </button>
+              )}
+              {canShare && (
+                <button type="button" disabled={isExporting}
+                  onClick={(event) => void handleExport('share', event.currentTarget)}>
+                  {exportAction === 'share' ? 'Sharing…' : 'Share'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {isMobile && selectedSlot && (
@@ -737,13 +757,13 @@ function App() {
             type="button"
             ref={showNewLineupDialog ? activeDownload : null}
             className="download-before-clear"
-            onClick={() => void handleDownloadPng()}
+            onClick={(event) => void handleExport('download', event.currentTarget)}
             disabled={isExporting}
           >
             {isExporting && (
               <span className="wp-loader wp-loader--button"><Whistle /></span>
             )}
-            {isExporting ? 'Preparing PNG' : 'Download PNG'}
+            {exportAction === 'download' ? 'Preparing PNG' : 'Download PNG'}
           </button>
           <button
             type="button"
