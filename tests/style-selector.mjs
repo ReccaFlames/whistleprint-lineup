@@ -2,6 +2,15 @@ import assert from 'node:assert/strict'
 
 export async function checkStyleSelector(page, url) {
   await page.goto(url)
+  for (const selector of ['#formation', '.language-select']) {
+    const arrow = await page.locator(selector).evaluate((select) => {
+      const style = getComputedStyle(select)
+      return [style.appearance, style.backgroundPositionX, parseFloat(style.paddingRight)]
+    })
+    assert.equal(arrow[0], 'none')
+    assert.match(arrow[1], /12px/)
+    assert.ok(arrow[2] >= 32)
+  }
   const trigger = page.getByRole('button', { name: /^Lineup style/ })
   const menu = page.getByRole('menu')
   const shell = page.locator('.app-shell')
