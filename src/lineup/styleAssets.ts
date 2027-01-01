@@ -56,12 +56,37 @@ export const OPRAWA_ASSETS = {
   },
 } as const
 
-export function getUniwersumExpression(playerId: string) {
+function hashPlayerId(playerId: string) {
   let hash = 0
   for (const character of playerId) {
     hash = (hash * 31 + character.charCodeAt(0)) >>> 0
   }
+  return hash
+}
+
+export function getUniwersumExpression(playerId: string) {
+  const hash = hashPlayerId(playerId)
   return UNIWER_ASSETS.shirts.normal[
     hash % UNIWER_ASSETS.shirts.normal.length
   ]
+}
+
+const spaceAsset = (path: string) => styleAsset('walaszkowane', path)
+
+export const WALASZKOWANE = {
+  icon: spaceAsset('Icon.svg'),
+  background: spaceAsset('Background.svg'),
+  font: spaceAsset('fonts/ComicRelief_700Bold.ttf'),
+  armband: spaceAsset('Armband.svg'),
+  vacant: spaceAsset('Vacant.svg'),
+  selection: spaceAsset('Selection.svg'),
+  vacantSelection: spaceAsset('Selection-Vacant.svg'),
+  plates: [spaceAsset('Nameplate.svg'), spaceAsset('Nameplate-Alt.svg')],
+} as const
+
+const skins = ['#B5E61D', '#99D9EA', '#FFAEC9', '#FFC90E']
+
+export function alienAppearance(playerId: string) {
+  const hash = hashPlayerId(playerId)
+  return { head: hash % 6, skin: skins[Math.floor(hash / 6) % skins.length] }
 }

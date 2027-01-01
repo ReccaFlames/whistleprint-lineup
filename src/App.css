@@ -85,25 +85,25 @@
   flex: 0 0 auto;
 }
 
-.app-shell[data-style="professional"] .style-option.is-active {
+.app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .style-option.is-active {
   color: var(--page);
   background: var(--ink);
 }
 
-.app-shell[data-style="professional"] .style-option img {
+.app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .style-option img {
   filter: brightness(0);
 }
 
-.app-shell[data-style="professional"] .style-option.is-active img {
+.app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .style-option.is-active img {
   filter: brightness(0) invert(1);
 }
 
 @media (prefers-color-scheme: dark) {
-  .app-shell[data-style="professional"] .style-option img {
+  .app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .style-option img {
     filter: brightness(0) invert(1);
   }
 
-  .app-shell[data-style="professional"] .style-option.is-active img {
+  .app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .style-option.is-active img {
     filter: brightness(0);
   }
 }
@@ -1789,11 +1789,11 @@
 }
 
 .style-selector .style-option:is(.is-active, :hover, :has(:focus-visible)) {
-  flex-basis: 150px;
+  flex: 1 0 auto;
 }
 
 .style-selector .style-option:is(.is-active, :hover, :has(:focus-visible)) span {
-  max-width: 118px;
+  max-width: 132px;
   margin-left: 6px;
 }
 
@@ -1925,7 +1925,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .app-shell[data-style="professional"] .download-notices {
+  .app-shell:is([data-style="professional"], [data-style="walaszkowane"]) .download-notices {
     --notice-accent: #8be5ba;
     --notice-warning: #ffd178;
     --notice-error: #ff9988;
@@ -2234,4 +2234,24 @@
     appearance: auto;
     background-image: none;
   }
+}
+
+.pitch--walaszkowane {
+  overflow: hidden;
+}
+
+.pitch--walaszkowane text {
+  font-family: "Comic Relief", sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.pitch--walaszkowane .pitch-marker:focus-visible .marker-focus {
+  stroke: #99d9ea;
+  stroke-width: 3;
+}
+
+.pitch--walaszkowane .pitch-marker.is-drop-target:not(:focus-visible) .marker-focus {
+  opacity: 0;
 }

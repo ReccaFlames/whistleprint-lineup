@@ -67,6 +67,7 @@ export const SACK_COLORS = {
 } as const
 
 export function defaultColor(style: LineupStyle, goalkeeper: boolean) {
+  if (style === 'walaszkowane') return goalkeeper ? '#FF7F27' : '#A349A4'
   if (style === 'kartoflisko') return goalkeeper ? SACK_COLORS.Yellow : SACK_COLORS.Blue
   if (style === 'oprawa') return goalkeeper ? '#E7B45A' : '#D42C1A'
   if (style === 'uniwersum') return goalkeeper ? '#FFE817' : '#FFFEFC'

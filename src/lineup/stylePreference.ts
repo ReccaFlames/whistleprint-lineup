@@ -3,6 +3,7 @@ export const LINEUP_STYLE_OPTIONS = [
   { id: 'uniwersum', label: 'Uniwersum', icon: 'star', available: true },
   { id: 'oprawa', label: 'Oprawa', icon: 'flag', available: true },
   { id: 'kartoflisko', label: 'Kartoflisko', icon: 'sack', available: true },
+  { id: 'walaszkowane', label: 'Walaszkowane', icon: 'alien', available: true },
 ] as const
 
 type LineupStyleOption = (typeof LINEUP_STYLE_OPTIONS)[number]
