@@ -1,3 +1,4 @@
+import { useText } from '../language'
 import type { ExportAction } from './pngExport'
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 
@@ -60,6 +61,7 @@ function Countdown({ card, paused, expire }: {
 }
 
 export function DownloadNotices({ ref }: { ref: Ref<DownloadFeedback> }) {
+  const t = useText()
   const [cards, setCards] = useState<Notice[]>([])
   const nextId = useRef(0)
   const [latestId, setLatestId] = useState(0)
@@ -93,7 +95,7 @@ export function DownloadNotices({ ref }: { ref: Ref<DownloadFeedback> }) {
       {(['status', 'alert'] as const).map((role) => (
         <div key={role} role={role} className="visually-hidden" aria-atomic="true">
           {front && front.id === latestId && (role === 'alert') === (front.kind === 'error') &&
-            <span key={front.id}>{heading(front)}. {front.detail}</span>}
+            <span key={front.id}>{t(heading(front))}. {t(front.detail)}</span>}
         </div>
       ))}
       {front && <NoticeStack cards={cards} dismiss={dismiss} />}
@@ -105,6 +107,7 @@ function NoticeStack({ cards, dismiss }: {
   cards: Notice[]
   dismiss: (id: number) => void
 }) {
+  const t = useText()
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
   const stack = useRef<HTMLDivElement>(null)
@@ -131,8 +134,8 @@ function NoticeStack({ cards, dismiss }: {
         <div key={card.id} className="download-notice" data-kind={card.kind}
           inert={index > 0 && !expanded}>
           <span aria-hidden="true">{icons[card.kind]}</span>
-          <div><strong>{heading(card)}</strong><div>{card.detail}</div></div>
-          <button type="button" aria-label={`Dismiss ${card.action} notification`}
+          <div><strong>{t(heading(card))}</strong><div>{t(card.detail)}</div></div>
+          <button type="button" aria-label={t(`Dismiss ${card.action} notification`)}
             onClick={(event) => {
               if (event.currentTarget === document.activeElement) {
                 if (cards.length === 1) card.trigger.focus()

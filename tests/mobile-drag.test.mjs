@@ -7,6 +7,7 @@ import { checkDownloadNotices, checkPendingDownload } from './download-notices.m
 import { checkImageActions } from './image-actions.mjs'
 import { checkLineupProgress } from './lineup-progress.mjs'
 import { checkRecentBadges } from './recent-badges.mjs'
+import { checkLanguage } from './language.mjs'
 import { checkHistory } from './history.mjs'
 import { checkPasteLineup } from './paste-lineup.mjs'
 import { checkPlayerEntry } from './player-entry.mjs'
@@ -23,7 +24,7 @@ try {
   skip = 'Playwright unavailable. See README.md for the mobile drag check.'
 }
 
-test('copy and share, player entry, PNG download notices, style selection, dismissal and touch dragging from artwork and nameplates in all four styles', { skip }, async (t) => {
+test('language switching, copy and share, player entry, PNG download notices, style selection, dismissal and touch dragging from artwork and nameplates in all four styles', { skip }, async (t) => {
   const { chromium } = require('playwright')
   const server = await createServer({
     logLevel: 'error',
@@ -50,6 +51,14 @@ test('copy and share, player entry, PNG download notices, style selection, dismi
   await checkPendingDownload(page, server.resolvedUrls.local[0])
   await checkStyleSelector(page, server.resolvedUrls.local[0])
   await checkMobileDrag(page, server.resolvedUrls.local[0])
+  const languagePage = await browser.newPage({
+    viewport: { width: 320, height: 760 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  await checkLanguage(languagePage, server.resolvedUrls.local[0])
+  await languagePage.close()
+
   const historyPage = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,

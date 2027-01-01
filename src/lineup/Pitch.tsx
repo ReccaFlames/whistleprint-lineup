@@ -1,3 +1,4 @@
+import { useText } from '../language'
 import {
   forwardRef,
   useEffect,
@@ -97,6 +98,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
   },
   ref,
 ) {
+  const t = useText()
   const svgRef = useRef<SVGSVGElement>(null)
   const markerRefs = useRef(new Map<SlotId, SVGGElement>())
   const dragRef = useRef<DragState | null>(null)
@@ -323,11 +325,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
       data-style={style}
       viewBox="0 0 400 500"
       role="group"
-      aria-label={`${lineup.formation} football pitch`}
+      aria-label={t(`${lineup.formation} football pitch`, `Boisko, ustawienie ${lineup.formation}`)}
     >
       <desc>
-        Drag players to move them. Drop on another position to swap. Focus a
-        player and use the arrow keys to nudge; hold Shift for larger steps.
+        {t('Drag players to move them. Drop on another position to swap. Focus a player and use the arrow keys to nudge; hold Shift for larger steps.')}
       </desc>
       {style === 'kartoflisko' ? (
         <image
@@ -486,8 +487,8 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             role="button"
             aria-label={
               player
-                ? `${slot.name}: ${player.name}${captain ? ', captain' : ''}${player.number ? `, number ${player.number}` : ''}${badgeReference ? `, ${badgeReference.name} badge` : ''}`
-                : `${slot.name}: vacant`
+                ? `${t(slot.name)}: ${player.name}${captain ? t(', captain', ', kapitan') : ''}${player.number ? `, ${t('number', 'numer')} ${player.number}` : ''}${badgeReference ? `, ${t(badgeReference.name)} ${t('badge', '(symbol)')}` : ''}`
+                : `${t(slot.name)}: ${t('vacant')}`
             }
             aria-pressed={selected}
             tabIndex={0}

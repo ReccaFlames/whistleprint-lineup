@@ -1,3 +1,4 @@
+import { useText } from '../language'
 import { LoadingMark } from '../whistleprint-loader'
 import { useRef, useState } from 'react'
 import type { Player } from './model'
@@ -29,6 +30,7 @@ export function PlayerMarker({ player, onChange, kitLabel = 'Shirt' }: {
   onChange: (marker: Player['marker']) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
+  const t = useText()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -48,7 +50,7 @@ export function PlayerMarker({ player, onChange, kitLabel = 'Shirt' }: {
 
   return (
     <div className="field marker-picker">
-      <span className="field-label" id="marker-label">Player marker</span>
+      <span className="field-label" id="marker-label">{t('Player marker')}</span>
       <div className="badge-category-selector" role="group" aria-labelledby="marker-label">
         {(['shirt', 'badge', 'photo'] as const).map((mode) => {
           const active = mode === 'shirt' ? !player.marker
@@ -67,8 +69,8 @@ export function PlayerMarker({ player, onChange, kitLabel = 'Shirt' }: {
                 else onChange(mode === 'badge' ? 'badge' : undefined)
               }}
             >
-              {mode === 'shirt' ? kitLabel : mode === 'badge' ? 'Badge / flag'
-                : active ? 'Replace…' : 'Image…'}
+              {mode === 'shirt' ? t(kitLabel) : mode === 'badge' ? t('Badge / flag')
+                : active ? t('Replace…') : t('Image…')}
             </button>
           )
         })}
@@ -85,11 +87,11 @@ export function PlayerMarker({ player, onChange, kitLabel = 'Shirt' }: {
         }}
       />
       <small>
-        {!player.badge && 'Choose a badge below to enable Badge / flag. '}
-        Images stay in this browser. PNG, JPEG or WebP up to 5 MB.
+        {!player.badge && t('Choose a badge below to enable Badge / flag. ')}
+        {t('Images stay in this browser. PNG, JPEG or WebP up to 5 MB.')}
       </small>
       {busy && <LoadingMark label="Preparing image…" />}
-      {error && <span role="alert">{error}</span>}
+      {error && <span role="alert">{t(error)}</span>}
     </div>
   )
 }
