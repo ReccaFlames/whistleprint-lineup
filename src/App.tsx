@@ -1,6 +1,6 @@
 import { LanguageContext, loadLanguage, saveLanguage, useText, type Language } from './language'
-import { Whistle } from './whistleprint-loader'
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { LoadingMark, Whistle } from './whistleprint-loader'
+import { Suspense, useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import './App.css'
 import fullLogo from './assets/brand/whistleprint-logo.svg'
 import darkLogo from './assets/brand/whistleprint-logo-dark.svg'
@@ -59,7 +59,7 @@ import {
   type LineupStyle,
   type LineupStyleIcon,
 } from './lineup/stylePreference'
-import { OPRAWA_ASSETS, UNIWER_ASSETS, sackIcon } from './lineup/styleAssets'
+import { OPRAWA_ASSETS, UNIWER_ASSETS, WALASZKOWANE, sackIcon } from './lineup/styleAssets'
 import shirtIcon from './assets/icons/shirt.svg'
 import flagIcon from './assets/icons/flag.svg'
 
@@ -68,6 +68,7 @@ const STYLE_OPTION_ICONS: Record<LineupStyleIcon, string> = {
   star: UNIWER_ASSETS.icons.star,
   flag: flagIcon,
   sack: sackIcon,
+  alien: WALASZKOWANE.icon,
 }
 
 function StyleSelector({ options, value, onChange }: {
@@ -174,10 +175,12 @@ function App() {
 
   return (
     <LanguageContext value={language}>
-      <Builder language={language} onChangeLanguage={(next) => {
-        setLanguage(next)
-        saveLanguage(next)
-      }} />
+      <Suspense fallback={<LoadingMark label={language === 'pl' ? 'Wczytywanie składu…' : 'Loading lineup…'} />}>
+        <Builder language={language} onChangeLanguage={(next) => {
+          setLanguage(next)
+          saveLanguage(next)
+        }} />
+      </Suspense>
     </LanguageContext>
   )
 }
@@ -527,6 +530,15 @@ function Builder({ language, onChangeLanguage }: {
   return (
     <div className="app-shell" data-style={lineupStyle}
       onBlurCapture={() => { editingField.current = null }}>
+      {lineupStyle === 'walaszkowane' && (
+        <style>{`
+          @font-face {
+            font-family: "Comic Relief";
+            font-weight: 700;
+            src: url("${WALASZKOWANE.font}") format("truetype");
+          }
+        `}</style>
+      )}
       {lineupStyle === 'oprawa' && (
         <style>{`
           @font-face {

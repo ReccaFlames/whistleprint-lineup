@@ -16,13 +16,19 @@ type LabelLayout = {
   badgeTextX?: number
 }
 
+const labelFonts: Record<LineupStyle, string[]> = {
+  professional: ['700 12px Inter'],
+  kartoflisko: ['700 12px Inter'],
+  uniwersum: ['700 40px "UniwersumCaveat"'],
+  oprawa: ['700 18px "OprawaOswald"', '700 18px "OprawaBarlowCondensed"'],
+  walaszkowane: ['700 12.5px "Comic Relief"'],
+}
+
 export function useLabelFonts(style: LineupStyle) {
   const [loadedStyle, setLoadedStyle] = useState<LineupStyle>()
   useEffect(() => {
     let active = true
-    const fonts = style === 'oprawa'
-      ? ['700 18px "OprawaOswald"', '700 18px "OprawaBarlowCondensed"']
-      : style === 'uniwersum' ? ['700 40px "UniwersumCaveat"'] : ['700 12px Inter']
+    const fonts = labelFonts[style]
     void Promise.allSettled(fonts.map((font) => document.fonts.load(font))).then(() => {
       if (active) setLoadedStyle(style)
     })
@@ -36,22 +42,27 @@ export function fitPlayerLabel(
   style: LineupStyle,
   hasBadge: boolean,
   fontReady: boolean,
+  replacement = Boolean(player.marker),
 ): LabelLayout {
-  const name = player.pitchLabel ?? player.name
+  const alien = style === 'walaszkowane'
+  const prefix = alien && replacement && player.number ? player.number + ' ' : ''
+  const name = prefix + (player.pitchLabel ?? player.name)
   if (style === 'uniwersum') return getUniwersumLabel(name, hasBadge, fontReady)
   if (style === 'oprawa') return fitOprawaLabel(name, hasBadge, fontReady)
 
   const context = getLabelMeasureContext()
   const badgeSpace = hasBadge ? BADGE_TEXT_OFFSET : 0
-  const available = SLOT_MARKER_BOUNDS.right - SLOT_MARKER_BOUNDS.left - 8 - badgeSpace
-  let fontSize = hasBadge ? 10 : 12
+  const available = alien ? (hasBadge ? 50 : 71)
+    : SLOT_MARKER_BOUNDS.right - SLOT_MARKER_BOUNDS.left - 8 - badgeSpace
+  const family = alien && fontReady ? '"Comic Relief"' : 'Inter'
+  let fontSize = alien ? 12.5 : hasBadge ? 10 : 12
   function width(text: string) {
     if (!context) return Array.from(text).length * fontSize * 0.6
-    context.font = `700 ${fontSize}px Inter, sans-serif`
+    context.font = `700 ${fontSize}px ${family}, sans-serif`
     return context.measureText(text).width
   }
 
-  while (fontSize > 9 && width(name) > available) fontSize -= 0.5
+  while (fontSize > (alien ? 8.5 : 9) && width(name) > available) fontSize -= 0.5
   let text = name
   if (width(text) > available) {
     let prefix = ''

@@ -1,6 +1,7 @@
 import { useText } from '../language'
 import {
   forwardRef,
+  lazy,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -16,7 +17,7 @@ import keeperShirt from '../assets/lineup/shirt-keeper.svg'
 import selectedShirt from '../assets/lineup/shirt-selected.svg'
 import darkLogo from '../assets/brand/whistleprint-logo-dark.svg'
 import { findBadge, type BadgeCatalogEntry } from './badges'
-import { muddyPitch, getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAssets'
+import { muddyPitch, WALASZKOWANE, getUniwersumExpression, OPRAWA_ASSETS, UNIWER_ASSETS } from './styleAssets'
 import type { LineupStyle } from './stylePreference'
 import {
   fromOprawaViewBoxPosition,
@@ -36,6 +37,8 @@ import {
   type PitchPosition,
   type SlotId,
 } from './model'
+
+const WalaszkowaneMarker = lazy(() => import('./WalaszkowaneMarker'))
 
 type PitchProps = {
   lineup: Lineup
@@ -330,7 +333,10 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
       <desc>
         {t('Drag players to move them. Drop on another position to swap. Focus a player and use the arrow keys to nudge; hold Shift for larger steps.')}
       </desc>
-      {style === 'kartoflisko' ? (
+      {style === 'walaszkowane' ? (
+        <image className="pitch-texture" href={WALASZKOWANE.background}
+          x="-25" y="-40" width="450" height="562.5" preserveAspectRatio="none" />
+      ) : style === 'kartoflisko' ? (
         <image
           className="pitch-texture"
           href={muddyPitch}
@@ -408,7 +414,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
           )}
         </g>
       )}
-      {getFormationSlots(lineup.formation).map((slot) => {
+      {getFormationSlots(lineup.formation).map((slot, index) => {
         const player = lineup.players[slot.id]
         const captain = player && player.id === lineup.captainId
         const selected = selectedSlotId === slot.id
@@ -438,7 +444,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
         const keeper = slot.id === 'gk'
         const color = player && (shirtColor(player, keeper, lineup) ??
           (sack ? defaultColor(style, keeper) : undefined))
-        const customShirt = player && color
+        const customShirt = style !== 'walaszkowane' && player && color
           ? coloredShirt(style, player.id, slot.id === 'gk', color)
           : undefined
         const ink = color ? {
@@ -458,7 +464,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
             : selected
               ? UNIWER_ASSETS.shirts.selected
               : getUniwersumExpression(player?.id ?? slot.id)
-        const fittedName = player
+        const fittedName = player && style !== 'walaszkowane'
           ? fitPlayerLabel(player, style, Boolean(badge), fontReady)
           : null
         const badgeTextX = fittedName?.badgeTextX ?? 0
@@ -526,7 +532,14 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 aria-hidden="true"
               />
             )}
-            {player && style === 'oprawa' ? (
+            {style === 'walaszkowane' ? (
+              <WalaszkowaneMarker
+                player={player} keeper={keeper} captain={Boolean(captain)}
+                color={color} role={slot.role} plate={index % 2}
+                framed={selected || dropTarget} fontReady={fontReady}
+                badge={badge?.image} replacement={replacement} onBadgeError={onBadgeError}
+              />
+            ) : player && style === 'oprawa' ? (
               <>
                 <image
                   className="oprawa-pennant"
@@ -808,7 +821,7 @@ export const Pitch = forwardRef<PitchHandle, PitchProps>(function Pitch(
                 </>
               )
             )}
-            {captain && <CaptainMark style={style} />}
+            {captain && style !== 'walaszkowane' && <CaptainMark style={style} />}
           </g>
         )
       })}

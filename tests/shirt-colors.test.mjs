@@ -83,7 +83,7 @@ test('Kartoflisko uses slot defaults without changing player data', async () => 
   assert.equal(color({ ...club, shirtColor: '#123456' }, true), '#123456')
 })
 
-test('Kartoflisko persists and invalid style preferences fall back to Professional', async (t) => {
+test('Kartoflisko and Walaszkowane persist and invalid style preferences fall back to Professional', async (t) => {
   const { loadStylePreference, saveStylePreference } = await load('stylePreference')
   let saved = null
   globalThis.window = { localStorage: {
@@ -94,6 +94,8 @@ test('Kartoflisko persists and invalid style preferences fall back to Profession
   assert.equal(loadStylePreference(), 'professional')
   assert.ok(saveStylePreference('kartoflisko'))
   assert.equal(loadStylePreference(), 'kartoflisko')
+  assert.ok(saveStylePreference('walaszkowane'))
+  assert.equal(loadStylePreference(), 'walaszkowane')
   saved = 'unknown'
   assert.equal(loadStylePreference(), 'professional')
 })
@@ -111,4 +113,32 @@ test('team colors follow slots while manual colors follow players', () => {
   assert.equal(shirtColor(auto.players.lb, false, auto), '#123456')
   delete auto.goalkeeperColor
   assert.equal(shirtColor(auto.players.gk, true, auto), '#999FA7')
+})
+
+test('Walaszkowane keeps the head and skin tied to the player, with slot-specific kits', async () => {
+  const { alienAppearance } = await load('styleAssets')
+  const { defaultColor } = await load('shirtColors')
+  assert.equal(defaultColor('walaszkowane', false), '#A349A4')
+  assert.equal(defaultColor('walaszkowane', true), '#FF7F27')
+  // Single-character IDs have the character code as their hash.
+  assert.deepEqual(alienAppearance('a'), { head: 1, skin: '#B5E61D' })
+  assert.deepEqual(alienAppearance('g'), { head: 1, skin: '#99D9EA' })
+  const before = alienAppearance('player-123')
+  alienAppearance('another-player')
+  assert.deepEqual(alienAppearance('player-123'), before)
+  for (const keeper of [false, true]) {
+    const file = keeper ? 'Keeper' : 'Alien'
+    for (let head = 1; head <= 6; head++) {
+      const template = await readFile(`public/styles/walaszkowane/${file}-${head}.svg`, 'utf8')
+      const recolor = color => decodeURIComponent(
+        coloredShirt('walaszkowane', 'g', keeper, color, template),
+      )
+      const white = recolor('#FFFFFF')
+      assert.match(white, /#99D9EA/)
+      assert.match(white, /#FFFFFF/)
+      assert.doesNotMatch(white, /#B5E61D/)
+      assert.ok(!white.includes(defaultColor('walaszkowane', keeper)))
+      assert.match(recolor('#B5E61D'), /#B5E61D/)
+    }
+  }
 })

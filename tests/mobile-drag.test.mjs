@@ -25,7 +25,7 @@ try {
   skip = 'Playwright unavailable. See README.md for the mobile drag check.'
 }
 
-test('team roles, language switching, copy and share, player entry, PNG download notices, style selection, dismissal and touch dragging from artwork and nameplates in all four styles', { skip }, async (t) => {
+test('team roles, language switching, copy and share, player entry, PNG download notices, style selection, dismissal and touch dragging from artwork and nameplates in all five styles', { skip }, async (t) => {
   const { chromium } = require('playwright')
   const server = await createServer({
     logLevel: 'error',

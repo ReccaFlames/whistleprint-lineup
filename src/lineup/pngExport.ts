@@ -1,4 +1,6 @@
 import { shirtColor } from './shirtColors'
+import { fitPlayerLabel } from './playerLabel'
+import darkLogo from '../assets/brand/whistleprint-logo-dark.svg'
 import fullLogo from '../assets/brand/whistleprint-logo.svg'
 import interFont from '../assets/brand/inter-variable.woff2'
 import keeperShirt from '../assets/lineup/shirt-keeper.svg'
@@ -15,6 +17,7 @@ import {
   getUniwersumExpression,
   OPRAWA_ASSETS,
   UNIWER_ASSETS,
+  WALASZKOWANE,
 } from './styleAssets'
 import type { SelectableLineupStyle } from './stylePreference'
 import { toOprawaMarkerTransform } from './oprawaGeometry'
@@ -115,6 +118,7 @@ export async function createLineupPng(
 
   try {
     inlineSvgStyles(pitchClone)
+    const alien = style === 'walaszkowane'
     const [
       fontData,
       logoData,
@@ -126,10 +130,10 @@ export async function createLineupPng(
     ] = await Promise.all([
       style === 'oprawa'
         ? Promise.resolve('')
-        : getDataUrl(interFont, assetCache),
+        : getDataUrl(alien ? WALASZKOWANE.font : interFont, assetCache),
       style === 'oprawa'
         ? Promise.resolve('')
-        : getDataUrl(fullLogo, assetCache),
+        : getDataUrl(alien ? darkLogo : fullLogo, assetCache),
       style === 'uniwersum'
         ? getDataUrl(UNIWER_ASSETS.caveatFont, assetCache)
         : Promise.resolve(''),
@@ -165,6 +169,13 @@ export async function createLineupPng(
       cloneHost.append(exportFonts)
     }
     const fontLoads: Promise<FontFace[]>[] = []
+    if (alien) {
+      // Keep the font available even if the editor switches style during export.
+      const font = document.createElement('style')
+      font.textContent = comicFontFace(fontData)
+      cloneHost.append(font)
+      fontLoads.push(document.fonts.load('700 60px "Comic Relief"'))
+    }
     if (style !== 'oprawa') {
       fontLoads.push(
         document.fonts.load('800 60px Inter'),
@@ -183,6 +194,19 @@ export async function createLineupPng(
     await Promise.all(fontLoads)
     await document.fonts.ready
 
+    if (alien) {
+      for (const marker of pitchClone.querySelectorAll<SVGGElement>('.pitch-marker')) {
+        const id = marker.getAttribute('data-slot-id')
+        const player = isSlotId(id) && lineup.players[id]
+        const name = marker.querySelector<SVGTextElement>('.alien-name')
+        if (!player || !name) continue
+        const fitted = fitPlayerLabel(player, style, !!marker.querySelector('.player-badge'),
+          true, !!marker.querySelector('.player-replacement'))
+        name.textContent = fitted.text
+        name.style.fontSize = fitted.fontSize + 'px'
+        name.setAttribute('y', String(24 + fitted.fontSize / 3))
+      }
+    }
     if (style === 'oprawa') fitOprawaExportLabels(pitchClone, lineup)
     const omittedBadgeCount = await inlinePitchImages(
       pitchClone,
@@ -343,7 +367,9 @@ function preparePitchClone(
         `translate(${position.x * 4} ${position.y * 5})`,
       )
       // Custom and badge kits already use the unselected artwork.
-      if (style !== 'kartoflisko' && !marker.querySelector('.player-replacement') &&
+      if (style === 'walaszkowane') {
+        marker.querySelector('.alien-frame')?.remove()
+      } else if (style !== 'kartoflisko' && !marker.querySelector('.player-replacement') &&
           !shirtColor(lineup.players[slotId], slotId === 'gk', lineup)) {
         marker
           .querySelector<SVGImageElement>(
@@ -486,6 +512,47 @@ async function inlinePitchImages(
   return omittedBadgeCount
 }
 
+function comicFontFace(data: string) {
+  return `@font-face {
+    font-family: "Comic Relief";
+    font-weight: 700;
+    src: url("${data}") format("truetype");
+  }`
+}
+
+function appendSpacePoster(
+  svg: SVGSVGElement,
+  pitch: SVGSVGElement,
+  lineup: Lineup,
+  logoData: string,
+  context: CanvasRenderingContext2D,
+) {
+  // Reuse the already inlined crop as the single full-bleed background.
+  const background = pitch.querySelector<SVGImageElement>('.pitch-texture')
+  if (!background) throw new Error('Missing poster background')
+  setSvgAttributes(background, { x: 0, y: 0, width: CANVAS_WIDTH, height: CANVAS_HEIGHT })
+  setSvgAttributes(pitch, { x: PITCH_X, y: PITCH_Y, width: PITCH_WIDTH, height: PITCH_HEIGHT })
+  svg.append(background, pitch)
+
+  const title = fitTitle(context, lineup.title.trim() || 'My XI', 530, '"Comic Relief"', 700, 60, 40, 0)
+  const heading = createSvgElement('text')
+  const type = { 'font-family': 'Comic Relief', 'font-weight': 700 }
+  setSvgAttributes(heading, { ...type, x: 58, y: 68, fill: 'white', 'font-size': title.fontSize })
+  heading.textContent = title.text
+  svg.append(heading)
+  if (!isLineupAdjusted(lineup)) {
+    const formation = createSvgElement('text')
+    setSvgAttributes(formation, {
+      ...type, x: 1020, y: 66, fill: '#B5E61D', 'font-size': 48, 'text-anchor': 'end',
+    })
+    formation.textContent = lineup.formation
+    svg.append(formation)
+  }
+  const logo = createSvgElement('image')
+  setSvgAttributes(logo, { href: logoData, x: 447, y: 1305, width: 186, height: 40 })
+  svg.append(logo)
+}
+
 function createExportSvg(
   lineup: Lineup,
   pitch: SVGSVGElement,
@@ -505,6 +572,12 @@ function createExportSvg(
   svg.setAttribute('viewBox', `0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`)
 
   const styleElement = createSvgElement('style')
+  if (style === 'walaszkowane') {
+    styleElement.textContent = comicFontFace(fontData)
+    svg.append(styleElement)
+    appendSpacePoster(svg, pitch, lineup, logoData, context)
+    return svg
+  }
   styleElement.textContent = `
     ${
       fontData
