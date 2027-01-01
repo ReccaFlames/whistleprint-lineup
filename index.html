@@ -18,7 +18,9 @@
         if (!root || (root.firstElementChild && !root.firstElementChild.matches('.wp-startup'))) return
         const message = document.createElement('p')
         message.setAttribute('role', 'alert')
-        message.textContent = 'The editor could not start. Reload the page.'
+        message.textContent = document.documentElement.lang === 'pl'
+          ? 'Nie udało się uruchomić edytora. Odśwież stronę.'
+          : 'The editor could not start. Reload the page.'
         root.replaceChildren(message)
       }
 
@@ -47,6 +49,16 @@
         </span>
       </div>
     </div>
+    <script>
+      try {
+        if (localStorage.getItem('whistleprint.lineup.language.v1') === 'pl') {
+          document.documentElement.lang = 'pl'
+          document.querySelector('.wp-loader__message').textContent = 'Wczytywanie składu…'
+        }
+      } catch {
+        // Use English when storage is disabled.
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

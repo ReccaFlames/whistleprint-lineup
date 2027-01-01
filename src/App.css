@@ -409,6 +409,7 @@
   margin-top: 12px;
 }
 
+.formation-actions .language-select,
 .formation-actions button {
   min-height: 38px;
   padding: 6px 10px;

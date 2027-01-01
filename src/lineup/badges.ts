@@ -68,12 +68,13 @@ export function getBadgeSearchResults(
   category: BadgeCategory,
   search: string,
   clubCatalog: readonly BadgeCatalogEntry[],
+  displayName: (name: string) => string = (name) => name,
 ): readonly BadgeCatalogEntry[] {
   const catalog = category === 'club' ? clubCatalog : FLAG_CATALOG
   const normalizedSearch = normalizeSearch(search)
 
   return catalog.filter((badge) =>
-    [badge.name, badge.id, ...(badge.aliases ?? [])].some((value) =>
+    [badge.name, displayName(badge.name), badge.id, ...(badge.aliases ?? [])].some((value) =>
       normalizeSearch(value).includes(normalizedSearch),
     ),
   )

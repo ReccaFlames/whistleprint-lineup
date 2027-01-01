@@ -1,3 +1,4 @@
+import { LanguageContext, loadLanguage, saveLanguage, useText, type Language } from './language'
 import { Whistle } from './whistleprint-loader'
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import './App.css'
@@ -71,6 +72,7 @@ function StyleSelector({ options, value, onChange }: {
   value: LineupStyle
   onChange: (style: LineupStyle) => void
 }) {
+  const t = useText()
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -117,7 +119,7 @@ function StyleSelector({ options, value, onChange }: {
   return (
     <>
       <fieldset className="style-selector">
-        <legend className="visually-hidden">Lineup style</legend>
+        <legend className="visually-hidden">{t('Lineup style')}</legend>
         {options.map((style) => (
           <label className={value === style.id ? 'style-option is-active' : 'style-option'} key={style.id}>
             <input type="radio" name="lineup-style" value={style.id}
@@ -133,7 +135,7 @@ function StyleSelector({ options, value, onChange }: {
           if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
         }}>
         <button ref={trigger} type="button" className="style-option"
-          aria-label={`Lineup style, ${selected.label}`} aria-haspopup="menu"
+          aria-label={`${t('Lineup style')}, ${selected.label}`} aria-haspopup="menu"
           aria-expanded={open} onClick={() => setOpen(!open)}>
           <img src={STYLE_OPTION_ICONS[selected.icon]} alt="" />
           {selected.label}
@@ -142,7 +144,7 @@ function StyleSelector({ options, value, onChange }: {
           </svg>
         </button>
         {open && (
-          <div role="menu" aria-label="Lineup style" ref={menu}>
+          <div role="menu" aria-label={t('Lineup style')} ref={menu}>
             {options.map((style) => (
               <button key={style.id} type="button" role="menuitemradio" tabIndex={-1}
                 aria-checked={value === style.id}
@@ -161,6 +163,27 @@ function StyleSelector({ options, value, onChange }: {
 }
 
 function App() {
+  const [language, setLanguage] = useState(loadLanguage)
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.title = language === 'pl' ? 'Whistleprint – Kreator składu' : 'Whistleprint Lineup Builder'
+  }, [language])
+
+  return (
+    <LanguageContext value={language}>
+      <Builder language={language} onChangeLanguage={(next) => {
+        setLanguage(next)
+        saveLanguage(next)
+      }} />
+    </LanguageContext>
+  )
+}
+
+function Builder({ language, onChangeLanguage }: {
+  language: Language
+  onChangeLanguage: (language: Language) => void
+}) {
+  const t = useText()
   const isOprawaPreview =
     import.meta.env.DEV &&
     new URLSearchParams(window.location.search).get('preview') === 'oprawa'
@@ -175,7 +198,7 @@ function App() {
   const [draftStatus, setDraftStatus] = useState(initialDraft.status)
   const [selectedSlotId, setSelectedSlotId] = useState<SlotId | null>(null)
   const [pasting, setPasting] = useState(false)
-  const [announcement, setAnnouncement] = useState('')
+  const [announcement, setAnnouncement] = useState<[string, string?]>([''])
   const [isMobile, setIsMobile] = useState(false)
   const [showNewLineupDialog, setShowNewLineupDialog] = useState(false)
   const [exportAction, setExportAction] = useState<ExportAction | null>(null)
@@ -227,7 +250,7 @@ function App() {
             const player = lineup.players[slot.id]
             return {
               id: slot.id,
-              label: `${slot.name} (${slot.role})${player ? ` - ${player.name}` : ' - vacant'}`,
+              label: `${t(slot.name)} (${slot.role}) - ${player ? player.name : t('vacant')}`,
             }
           })
       : []
@@ -313,7 +336,7 @@ function App() {
     editingField.current = null
     saveHistory(next)
     setSelectedSlotId(null)
-    setAnnouncement(direction === 'undo' ? 'Edit undone.' : 'Edit redone.')
+    setAnnouncement([direction === 'undo' ? 'Edit undone.' : 'Edit redone.'])
   }
 
   const handleHistoryKey = useEffectEvent((event: KeyboardEvent) => {
@@ -411,8 +434,10 @@ function App() {
     const targetSlot = formationSlots.find((slot) => slot.id === targetSlotId)
     setAnnouncement(
       targetPlayer
-        ? `${sourcePlayer.name} and ${targetPlayer.name} swapped positions.`
-        : `${sourcePlayer.name} moved to ${targetSlot?.name ?? 'the selected position'}.`,
+        ? [`${sourcePlayer.name} and ${targetPlayer.name} swapped positions.`,
+           `Zamiana pozycji: ${sourcePlayer.name} i ${targetPlayer.name}.`]
+        : [`${sourcePlayer.name} moved to ${targetSlot?.name ?? 'the selected position'}.`,
+           `Przeniesiono: ${sourcePlayer.name} (${targetSlot?.role ?? ''}).`],
     )
     commitLineup((current) => swapPlayers(current, sourceSlotId, targetSlotId))
     setSelectedSlotId(targetSlotId)
@@ -488,7 +513,7 @@ function App() {
     editingField.current = null
     saveHistory(startHistory(createEmptyLineup()))
     setSelectedSlotId(null)
-    setAnnouncement('')
+    setAnnouncement([''])
     feedback.current?.clear()
     selectionToRestore.current = null
     setShowNewLineupDialog(false)
@@ -533,7 +558,7 @@ function App() {
               role="status"
               aria-live="polite"
             >
-              Style changed for this session; it could not be saved.
+              {t('Style changed for this session; it could not be saved.')}
             </span>
           )}
         </div>
@@ -549,11 +574,11 @@ function App() {
           ) : (
             <span className="download-icon" aria-hidden="true" />
           )}
-          {exportAction === 'download' ? 'Preparing PNG' : 'Download PNG'}
+          {exportAction === 'download' ? t('Preparing PNG') : t('Download PNG')}
         </button>
       </header>
       {isExporting && !showNewLineupDialog && (
-        <span className="visually-hidden" role="status">Preparing PNG</span>
+        <span className="visually-hidden" role="status">{t('Preparing PNG')}</span>
       )}
       {!showNewLineupDialog && <DownloadNotices ref={feedback} />}
 
@@ -578,13 +603,13 @@ function App() {
               {canCopy && (
                 <button type="button" aria-disabled={isExporting}
                   onClick={(event) => void handleExport('copy', event.currentTarget)}>
-                  {exportAction === 'copy' ? 'Copying…' : 'Copy image'}
+                  {exportAction === 'copy' ? t('Copying…') : t('Copy image')}
                 </button>
               )}
               {canShare && (
                 <button type="button" aria-disabled={isExporting}
                   onClick={(event) => void handleExport('share', event.currentTarget)}>
-                  {exportAction === 'share' ? 'Sharing…' : 'Share'}
+                  {exportAction === 'share' ? t('Sharing…') : t('Share')}
                 </button>
               )}
             </div>
@@ -595,7 +620,7 @@ function App() {
           <button
             type="button"
             className="sheet-scrim"
-            aria-label="Close player editor"
+            aria-label={t('Close player editor')}
             aria-hidden="true"
             tabIndex={-1}
             onClick={closeEditor}
@@ -604,16 +629,16 @@ function App() {
 
         <aside className="editor-sidebar">
           <section className="lineup-settings" aria-labelledby="lineup-heading">
-            <h1 id="lineup-heading">Lineup builder</h1>
+            <h1 id="lineup-heading">{t('Lineup builder')}</h1>
             <div className="lineup-fields">
               {lineupStyle !== 'oprawa' && (
                 <div className="field title-field">
-                  <label htmlFor="lineup-title">Lineup name</label>
+                  <label htmlFor="lineup-title">{t('Lineup name')}</label>
                   <input
                     id="lineup-title"
                     type="text"
                     autoComplete="off"
-                    placeholder="My XI"
+                    placeholder={t('My XI')}
                     value={lineup.title}
                     onChange={(event) => {
                       const title = event.currentTarget.value
@@ -627,11 +652,12 @@ function App() {
               )}
               <div className="field formation-field">
                 <div className="formation-heading">
-                  <label htmlFor="formation">Formation</label>
+                  <label htmlFor="formation">{t('Formation')}</label>
                   <span className="lineup-count" role="status">
                     <span aria-hidden="true">{assignments.length}/{formationSlots.length}</span>
                     <span className="visually-hidden">
-                      {assignments.length} of {formationSlots.length} positions filled
+                      {t(`${assignments.length} of ${formationSlots.length} positions filled`,
+                        `Obsadzono ${assignments.length} z ${formationSlots.length} pozycji`)}
                     </span>
                   </span>
                 </div>
@@ -656,16 +682,16 @@ function App() {
                 onClick={() => commitLineup((current) => resetPositions(current))}
                 disabled={!adjusted}
               >
-                Reset positions
+                {t('Reset positions')}
               </button>
               <button type="button" onClick={() => navigateHistory('undo')} disabled={!history.past.length}>
-                Undo
+                {t('Undo')}
               </button>
               <button type="button" onClick={() => navigateHistory('redo')} disabled={!history.future.length}>
-                Redo
+                {t('Redo')}
               </button>
               <button type="button" onClick={() => setPasting(true)}>
-                Paste XI
+                {t('Paste XI')}
               </button>
               <button
                 ref={newLineupButtonRef}
@@ -673,17 +699,22 @@ function App() {
                 className="new-lineup-button"
                 onClick={handleNewLineup}
               >
-                New lineup
+                {t('New lineup')}
               </button>
+              <select className="language-select" aria-label={t('Language')} value={language}
+                onChange={(event) => onChangeLanguage(event.target.value === 'pl' ? 'pl' : 'en')}>
+                <option value="en" lang="en">English</option>
+                <option value="pl" lang="pl">Polski</option>
+              </select>
             </div>
             <details className="team-colors">
-              <summary>Team colors</summary>
+              <summary>{t('Team colors')}</summary>
               {(['outfieldColor', 'goalkeeperColor'] as const).map((key) => {
                 const keeper = key === 'goalkeeperColor'
                 const label = keeper ? 'Goalkeeper' : 'Outfield'
                 return (
                   <div className="shirt-color" key={key}>
-                    <label htmlFor={key}>{label}</label>
+                    <label htmlFor={key}>{t(label)}</label>
                     <input
                       id={key}
                       type="color"
@@ -692,7 +723,7 @@ function App() {
                     />
                     <button
                       type="button"
-                      aria-label={`Automatic ${label.toLowerCase()} color`}
+                      aria-label={t(`Automatic ${label.toLowerCase()} color`)}
                       aria-pressed={!lineup[key]}
                       onClick={() => setTeamColor(key)}
                     >
@@ -701,7 +732,7 @@ function App() {
                   </div>
                 )
               })}
-              <p>Individual colors take priority. Auto uses badge or style colors.</p>
+              <p>{t('Individual colors take priority. Auto uses badge or style colors.')}</p>
             </details>
             <p
               className={`draft-status${draftStatus === 'unavailable' || draftStatus === 'recovery-error' ? ' is-error' : ''}`}
@@ -716,17 +747,17 @@ function App() {
                   : 'polite'
               }
             >
-              {getDraftStatusMessage(draftStatus)}
+              {t(getDraftStatusMessage(draftStatus))}
             </p>
           </section>
 
           <p className="visually-hidden" aria-live="polite">
-            {announcement}
+            {t(...announcement)}
           </p>
 
           {!selectedSlot && (
             <p className="editor-placeholder">
-              Select a position to add or edit a player.
+              {t('Select a position to add or edit a player.')}
             </p>
           )}
 
@@ -815,14 +846,12 @@ function App() {
           setShowNewLineupDialog(false)
         }}
       >
-        <h2 id="new-lineup-dialog-title">Start a new lineup?</h2>
+        <h2 id="new-lineup-dialog-title">{t('Start a new lineup?')}</h2>
         <p id="new-lineup-dialog-description">
-          This will clear your current lineup from this tab and replace any
-          draft saved on this device. Download a PNG first if you want to keep
-          a copy.
+          {t('This will clear your current lineup from this tab and replace any draft saved on this device. Download a PNG first if you want to keep a copy.')}
         </p>
         {isExporting && showNewLineupDialog && (
-          <span className="visually-hidden" role="status">Preparing PNG</span>
+          <span className="visually-hidden" role="status">{t('Preparing PNG')}</span>
         )}
         {showNewLineupDialog && <DownloadNotices ref={feedback} />}
         <div className="new-lineup-dialog-actions">
@@ -832,7 +861,7 @@ function App() {
             autoFocus
             onClick={() => setShowNewLineupDialog(false)}
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="button"
@@ -844,7 +873,7 @@ function App() {
             {isExporting && (
               <span className="wp-loader wp-loader--button"><Whistle /></span>
             )}
-            {exportAction === 'download' ? 'Preparing PNG' : 'Download PNG'}
+            {exportAction === 'download' ? t('Preparing PNG') : t('Download PNG')}
           </button>
           <button
             type="button"
@@ -852,7 +881,7 @@ function App() {
             onClick={startNewLineup}
             disabled={isExporting}
           >
-            New lineup
+            {t('New lineup')}
           </button>
         </div>
       </dialog>

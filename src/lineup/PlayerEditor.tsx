@@ -1,3 +1,4 @@
+import { useText } from '../language'
 import { LoadingMark } from '../whistleprint-loader'
 import { fitPlayerLabel, useLabelFonts } from './playerLabel'
 import { PlayerMarker } from './PlayerMarker'
@@ -78,6 +79,7 @@ export function PlayerEditor({
   onNext,
   onClose,
 }: PlayerEditorProps) {
+  const t = useText()
   const kitLabel = lineupStyle === 'kartoflisko' ? 'Sack' : 'Shirt'
   const fontReady = useLabelFonts(lineupStyle)
   const [name, setName] = useState(player?.name ?? '')
@@ -96,7 +98,7 @@ export function PlayerEditor({
   const badgeResults =
     badgeCategory === 'none'
       ? []
-      : getBadgeSearchResults(badgeCategory, badgeSearch, clubCatalog)
+      : getBadgeSearchResults(badgeCategory, badgeSearch, clubCatalog, t)
 
   const recentBadges = badgeCategory === 'none' || badgeSearch.trim()
     ? []
@@ -152,7 +154,7 @@ export function PlayerEditor({
     <>
       <div className="editor-heading">
         <div className="editor-heading-copy">
-          <h2 id="player-editor-title">Edit player</h2>
+          <h2 id="player-editor-title">{t('Edit player')}</h2>
           <span className="player-role">
             <span className="role-dot" aria-hidden="true" />
             {slot.role}
@@ -162,7 +164,7 @@ export function PlayerEditor({
           <button
             type="button"
             className="icon-button close-editor"
-            aria-label="Close player editor"
+            aria-label={t('Close player editor')}
             onClick={onClose}
           >
             <span className="icon-close" aria-hidden="true" />
@@ -172,7 +174,7 @@ export function PlayerEditor({
 
       <div className="player-fields">
         <div className="field player-name-field">
-          <label htmlFor="player-name">Player name</label>
+          <label htmlFor="player-name">{t('Player name')}</label>
           <input
             id="player-name"
             type="text"
@@ -184,7 +186,7 @@ export function PlayerEditor({
           />
         </div>
         <div className="field player-number-field">
-          <label htmlFor="player-number">Number</label>
+          <label htmlFor="player-number">{t('Number')}</label>
           <input
             id="player-number"
             type="text"
@@ -198,7 +200,7 @@ export function PlayerEditor({
             onKeyDown={handleEntryKey}
           />
           <span id="player-number-hint" className="visually-hidden">
-            Optional, one or two digits.
+            {t('Optional, one or two digits.')}
           </span>
         </div>
       </div>
@@ -206,7 +208,7 @@ export function PlayerEditor({
       <div id="number-warning" role="status">
         {conflicts.length > 0 && (
           <span>
-            Number {number} is also used by {conflicts.map(({ player, role }) =>
+            {t(`Number ${number} is also used by`, `Numer ${number} ma już:`)} {conflicts.map(({ player, role }) =>
               `${player.name} (${role})`,
             ).join(', ')}.
           </span>
@@ -216,7 +218,7 @@ export function PlayerEditor({
       {player && (
         <div className="player-options">
           <details name="player-settings">
-            <summary id="badge-label">Badge</summary>
+            <summary id="badge-label">{t('Badge')}</summary>
             <div className="field badge-field">
               <div
                 className="badge-category-selector"
@@ -232,57 +234,56 @@ export function PlayerEditor({
                     onClick={() => chooseBadgeCategory(category)}
                   >
                     {category === 'none'
-                      ? 'None'
+                      ? t('None')
                       : category === 'club'
-                        ? 'Club'
-                        : 'Flag'}
+                        ? t('Club')
+                        : t('Flag')}
                   </button>
                 ))}
               </div>
               {badgeCategory !== 'none' && (
                 <div className="badge-picker">
                   <label className="visually-hidden" htmlFor="badge-search">
-                    Search {badgeCategory === 'flag' ? 'flags' : 'clubs'}
+                    {t(badgeCategory === 'flag' ? 'Search flags' : 'Search clubs')}
                   </label>
                   <input
                     id="badge-search"
                     type="search"
                     autoComplete="off"
-                    placeholder={`Search ${badgeCategory === 'flag' ? 'flags' : 'clubs'}`}
+                    placeholder={t(badgeCategory === 'flag' ? 'Search flags' : 'Search clubs')}
                     value={badgeSearch}
                     onKeyDown={handleSearchKey}
                     onChange={(event) => setBadgeSearch(event.currentTarget.value)}
                   />
                   {badgeCategory === 'club' && clubCatalogStatus === 'loading' && (
-                    <LoadingMark label="Loading club catalogue…" />
+                    <LoadingMark label={t('Loading club catalogue…')} />
                   )}
                   {badgeCategory === 'club' &&
                     clubCatalogStatus === 'unavailable' && (
                       <p className="badge-unavailable" role="alert">
-                        Club catalogue unavailable. Reload the page to retry; player
-                        names and flags remain available.
+                        {t('Club catalogue unavailable. Reload the page to retry; player names and flags remain available.')}
                       </p>
                     )}
                   {player.badge &&
                     !selectedBadge &&
                     clubCatalogStatus === 'ready' && (
                       <p className="badge-unavailable" role="status">
-                        This saved badge is unavailable. Choose another or None.
+                        {t('This saved badge is unavailable. Choose another or None.')}
                       </p>
                     )}
                   {recentBadges.length > 0 && (
-                    <div className="recent-badges" role="group" aria-label="Recent badges">
+                    <div className="recent-badges" role="group" aria-label={t('Recent badges')}>
                       <div className="recent-heading">
-                        Recent
+                        {t('Recent')}
                         <button
                           type="button"
-                          aria-label={badgeCategory === 'club' ? 'Clear recent clubs' : 'Clear recent flags'}
+                          aria-label={badgeCategory === 'club' ? t('Clear recent clubs') : t('Clear recent flags')}
                           onClick={(event) => {
                             event.currentTarget.closest('.badge-picker')?.querySelector('input')?.focus()
                             onClearRecents(badgeCategory)
                           }}
                         >
-                          Clear
+                          {t('Clear')}
                         </button>
                       </div>
                       <div className="recent-row">
@@ -290,8 +291,8 @@ export function PlayerEditor({
                           <button
                             key={id}
                             type="button"
-                            title={name}
-                            aria-label={name}
+                            title={t(name)}
+                            aria-label={t(name)}
                             aria-pressed={player.badge?.category === category && player.badge.id === id}
                             onClick={() => onBadgeChange({ category, id })}
                           >
@@ -304,7 +305,7 @@ export function PlayerEditor({
                   <div
                     className="badge-results"
                     role="group"
-                    aria-label={`${badgeCategory === 'flag' ? 'Flag' : 'Club'} results`}
+                    aria-label={t(badgeCategory === 'flag' ? 'Flag results' : 'Club results')}
                     aria-busy={
                       badgeCategory === 'club' &&
                       clubCatalogStatus === 'loading'
@@ -329,13 +330,12 @@ export function PlayerEditor({
                           }
                         >
                           <img src={badge.image} alt="" aria-hidden="true" />
-                          <span>{badge.name}</span>
+                          <span>{t(badge.name)}</span>
                         </button>
                       ))
                     ) : (
                       <p className="badge-empty-results" role="status">
-                        No {badgeCategory === 'flag' ? 'flags' : 'clubs'} match
-                        this search.
+                        {t(badgeCategory === 'flag' ? 'No flags match this search.' : 'No clubs match this search.')}
                       </p>
                     )}
                   </div>
@@ -344,29 +344,29 @@ export function PlayerEditor({
             </div>
           </details>
           <details name="player-settings">
-            <summary>Appearance</summary>
+            <summary>{t('Appearance')}</summary>
             <div className="field pitch-label-field">
-              <label htmlFor="pitch-label">Pitch label (optional)</label>
+              <label htmlFor="pitch-label">{t('Pitch label (optional)')}</label>
               <input
                 key={player.id}
                 id="pitch-label"
-                placeholder="Use player name"
+                placeholder={t('Use player name')}
                 defaultValue={player.pitchLabel}
                 onChange={(event) => onPitchLabelChange(event.currentTarget.value)}
                 aria-describedby="pitch-label-preview"
               />
               <span id="pitch-label-preview">
-                Preview: {fitPlayerLabel(player, lineupStyle, Boolean(availableBadge(selectedBadge) && !player.marker), fontReady).text}
+                {t('Preview')}: {fitPlayerLabel(player, lineupStyle, Boolean(availableBadge(selectedBadge) && !player.marker), fontReady).text}
               </span>
             </div>
             <label className="captain-toggle">
               <input type="checkbox" checked={captain} onChange={onToggleCaptain} />
-              Captain
+              {t('Captain')}
             </label>
             <PlayerMarker kitLabel={kitLabel} key={player.id} player={player} onChange={onMarkerChange} />
             {!player.marker && (
               <div className="shirt-color">
-                <label htmlFor="shirt-color">{kitLabel} color</label>
+                <label htmlFor="shirt-color">{t(`${kitLabel} color`)}</label>
                 <input
                   id="shirt-color"
                   type="color"
@@ -379,18 +379,18 @@ export function PlayerEditor({
                 <button
                   type="button"
                   aria-pressed={!player.shirtColor}
-                  aria-label={`Automatic ${kitLabel.toLowerCase()} color`}
+                  aria-label={t(`Automatic ${kitLabel.toLowerCase()} color`)}
                   onClick={() => onShirtColorChange(undefined)}
                 >
                   Auto
                 </button>
                 {lineupStyle === 'kartoflisko' && (
-                  <div className="sack-colors" role="group" aria-label="Sack presets">
+                  <div className="sack-colors" role="group" aria-label={t('Sack presets')}>
                     {Object.entries(SACK_COLORS).map(([name, color]) => (
                       <button
                         key={name}
                         type="button"
-                        aria-label={name}
+                        aria-label={t(name)}
                         aria-pressed={player.shirtColor?.toUpperCase() === color}
                         style={{ backgroundColor: color }}
                         onClick={() => onShirtColorChange(color)}
@@ -402,9 +402,9 @@ export function PlayerEditor({
             )}
           </details>
           <details name="player-settings">
-            <summary>Swap</summary>
+            <summary>{t('Swap')}</summary>
             <div className="field swap-field">
-              <label htmlFor="swap-target">Swap with</label>
+              <label htmlFor="swap-target">{t('Swap with')}</label>
               <select
                 id="swap-target"
                 value={swapTargetId}
@@ -418,7 +418,7 @@ export function PlayerEditor({
                 }}
               >
                 <option value="" disabled>
-                  Choose a position
+                  {t('Choose a position')}
                 </option>
                 {swapOptions.map((option) => (
                   <option key={option.id} value={option.id}>
@@ -433,12 +433,12 @@ export function PlayerEditor({
 
       <div className="player-editor-actions">
         <button type="button" className="next-position-button" onClick={onNext}>
-          <span>{complete ? 'Done' : 'Next empty position'}</span>
+          <span>{complete ? t('Done') : t('Next empty position')}</span>
           <span className="icon-arrow" aria-hidden="true" />
         </button>
         {player && (
           <button type="button" className="clear-player-button" onClick={handleClear}>
-            Clear player
+            {t('Clear player')}
           </button>
         )}
       </div>
