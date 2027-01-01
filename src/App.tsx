@@ -7,6 +7,8 @@ import compactMark from './assets/brand/whistleprint-mark.svg'
 import { Pitch, type PitchHandle } from './lineup/Pitch'
 import { defaultColor, type TeamColors } from './lineup/shirtColors'
 import { useRecentBadges } from './lineup/recentBadges'
+import { PasteLineup } from './lineup/PasteLineup'
+import { applyPlayers } from './lineup/paste'
 import { PlayerEditor } from './lineup/PlayerEditor'
 import {
   loadClubCatalog,
@@ -170,6 +172,8 @@ function App() {
   const [lineup, setLineup] = useState(initialDraft.lineup)
   const [draftStatus, setDraftStatus] = useState(initialDraft.status)
   const [selectedSlotId, setSelectedSlotId] = useState<SlotId | null>(null)
+  const [pasting, setPasting] = useState(false)
+  const [beforePaste, setBeforePaste] = useState<Lineup | null>(null)
   const [formationUndo, setFormationUndo] = useState<FormationUndo | null>(null)
   const [announcement, setAnnouncement] = useState('')
   const [isMobile, setIsMobile] = useState(false)
@@ -294,6 +298,7 @@ function App() {
     const next = update(current)
     if (next === current) return
 
+    setBeforePaste(null)
     lineupRef.current = next
     setLineup(next)
     setDraftStatus(saveDraft(next) ? 'saved' : 'unavailable')
@@ -370,6 +375,11 @@ function App() {
   }
 
   function handleUndoFormation() {
+    if (beforePaste) {
+      commitLineup(() => beforePaste)
+      setSelectedSlotId(null)
+      return
+    }
     if (!formationUndo) return
     commitLineup((current) => restoreFormation(current, formationUndo))
     setFormationUndo(null)
@@ -632,9 +642,12 @@ function App() {
               <button
                 type="button"
                 onClick={handleUndoFormation}
-                disabled={!formationUndo}
+                disabled={!formationUndo && !beforePaste}
               >
-                Undo formation
+                {beforePaste ? 'Undo paste' : 'Undo formation'}
+              </button>
+              <button type="button" onClick={() => setPasting(true)}>
+                Paste XI
               </button>
               <button
                 ref={newLineupButtonRef}
@@ -761,6 +774,19 @@ function App() {
           </section>
         </aside>
       </main>
+      {pasting && (
+        <PasteLineup
+          lineup={lineup}
+          onCancel={() => setPasting(false)}
+          onApply={(assignments) => {
+            commitLineup((current) => applyPlayers(current, assignments))
+            setBeforePaste(lineup)
+            setFormationUndo(null)
+            setSelectedSlotId(null)
+            setPasting(false)
+          }}
+        />
+      )}
       <dialog
         ref={newLineupDialogRef}
         className="new-lineup-dialog"
