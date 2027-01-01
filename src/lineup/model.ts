@@ -448,10 +448,6 @@ export function findNextEmptySlot(
   return null
 }
 
-export function isLineupComplete(lineup: Lineup): boolean {
-  return SLOT_IDS.every((slotId) => Boolean(lineup.players[slotId]))
-}
-
 function getMarkerBounds(position: PitchPosition) {
   const x = position.x * 4
   const y = position.y * 5
