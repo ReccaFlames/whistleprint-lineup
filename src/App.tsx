@@ -289,9 +289,9 @@ function App() {
 
     const focusableElements = Array.from(
       event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled])',
+        'summary, button:not([disabled]), input:not([disabled]), select:not([disabled])',
       ),
-    )
+    ).filter((element) => element.getClientRects().length > 0)
     const first = focusableElements[0]
     const last = focusableElements.at(-1)
     if (!first || !last) return
