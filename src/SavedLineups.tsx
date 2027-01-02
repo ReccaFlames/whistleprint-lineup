@@ -4,7 +4,8 @@ import type { Lineup } from './lineup/model'
 import { readSaves, writeSave, type SavedLineup } from './lineup/saves'
 import { LINEUP_STYLE_OPTIONS, type LineupStyle } from './lineup/stylePreference'
 
-export function SavedLineups({ lineup, style, onOpen }: {
+export function SavedLineups({ temporary, lineup, style, onOpen }: {
+  temporary: boolean
   lineup: Lineup
   style: LineupStyle
   onOpen: (next: Lineup, style: LineupStyle) => void
@@ -45,7 +46,8 @@ export function SavedLineups({ lineup, style, onOpen }: {
           <h2 id="library-title">{title}</h2>
           <button type="button" onClick={() => dialog.current?.close()}>{t('Close', 'Zamknij')}</button>
         </header>
-        <p>{t('Only in this browser. Edits autosave to the draft, leaving named saves unchanged.',
+        <p>{temporary ? t('Only in this browser. Temporary copies do not autosave.',
+          'Tylko w tej przeglądarce. Kopie tymczasowe nie zapisują się automatycznie.') : t('Only in this browser. Edits autosave to the draft, leaving named saves unchanged.',
           'Tylko w tej przeglądarce. Zmiany zapisują się automatycznie w szkicu, a nie w nazwanych składach.')}</p>
         <form onSubmit={event => {
           event.preventDefault()
@@ -71,13 +73,13 @@ export function SavedLineups({ lineup, style, onOpen }: {
             ].filter(Boolean).join(' · ')}</p>
             <div>
               <button type="button" onClick={() => {
-                if (!window.confirm(t('Replace the current draft? Unsaved edits will be lost.',
+                if (!window.confirm(temporary ? t('Replace this temporary copy?', 'Zastąpić kopię tymczasową?') : t('Replace the current draft? Unsaved edits will be lost.',
                   'Zastąpić bieżący szkic? Niezapisane zmiany zostaną utracone.'))) return
                 onOpen(save.lineup, save.style)
                 dialog.current?.close()
               }}>{t('Open', 'Otwórz')}</button>
               <button type="button" onClick={() => {
-                if (window.confirm(t('Replace this save with the current draft?', 'Zastąpić ten zapis bieżącym szkicem?') + ' ' + save.name))
+                if (window.confirm(t('Replace this save with the current lineup?', 'Zastąpić ten zapis bieżącym składem?') + ' ' + save.name))
                   change(() => writeSave(save.name, lineup, style, save.key))
               }}>{t('Update', 'Aktualizuj')}</button>
               <button type="button" onClick={() => rename(save, false)}>{t('Rename', 'Zmień nazwę')}</button>

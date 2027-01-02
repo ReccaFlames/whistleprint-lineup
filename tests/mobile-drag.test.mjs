@@ -1,3 +1,4 @@
+import { checkShareLink } from './share-link.mjs'
 import { createRequire } from 'node:module'
 import test from 'node:test'
 import { createServer } from 'vite'
@@ -44,6 +45,7 @@ test('team roles, language switching, copy and share, player entry, PNG download
       isMobile: touch, hasTouch: touch,
     })
     await checkSaves(savesPage, server.resolvedUrls.local[0], touch)
+    await checkShareLink(savesPage, server.resolvedUrls.local[0], touch)
     await savesPage.close()
   }
   const page = await browser.newPage({

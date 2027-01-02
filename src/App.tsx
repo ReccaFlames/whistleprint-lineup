@@ -59,6 +59,8 @@ import {
   type LineupStyle,
   type LineupStyleIcon,
 } from './lineup/stylePreference'
+import { ShareLink } from './ShareLink'
+import { readLink, type SharedLineup } from './lineup/shareLink'
 import { SavedLineups } from './SavedLineups'
 import { OPRAWA_ASSETS, UNIWER_ASSETS, WALASZKOWANE, sackIcon } from './lineup/styleAssets'
 import shirtIcon from './assets/icons/shirt.svg'
@@ -168,6 +170,15 @@ function StyleSelector({ options, value, onChange }: {
 }
 
 function App() {
+  const [route, setRoute] = useState(() => ({ shared: readLink(window.location.hash ?? ''), revision: 0 }))
+  useEffect(() => {
+    const changed = () => {
+      const shared = readLink(window.location.hash ?? '')
+      setRoute(previous => !shared && !previous.shared ? previous : { shared, revision: previous.revision + 1 })
+    }
+    window.addEventListener('hashchange', changed)
+    return () => window.removeEventListener('hashchange', changed)
+  }, [])
   const [language, setLanguage] = useState(loadLanguage)
   useEffect(() => {
     document.documentElement.lang = language
@@ -177,7 +188,7 @@ function App() {
   return (
     <LanguageContext value={language}>
       <Suspense fallback={<LoadingMark label={language === 'pl' ? 'Wczytywanie składu…' : 'Loading lineup…'} />}>
-        <Builder language={language} onChangeLanguage={(next) => {
+        <LineupPage key={route.revision} shared={route.shared} language={language} onChangeLanguage={(next) => {
           setLanguage(next)
           saveLanguage(next)
         }} />
@@ -186,9 +197,26 @@ function App() {
   )
 }
 
-function Builder({ language, onChangeLanguage }: {
+type PageProps = {
   language: Language
   onChangeLanguage: (language: Language) => void
+}
+
+function LineupPage({ shared, ...props }: PageProps & { shared: ReturnType<typeof readLink> }) {
+  const t = useText()
+  if (shared === 'invalid') return (
+    <main className="app-shell">
+      <h1>{t('Cannot open this lineup', 'Nie można otworzyć składu')}</h1>
+      <p>{t('The link is damaged, too long or unsupported. Your draft is unchanged.',
+        'Link jest uszkodzony, za długi lub nieobsługiwany. Twój szkic pozostał bez zmian.')}</p>
+      <a href={location.pathname}>{t('Return to editor', 'Wróć do edytora')}</a>
+    </main>
+  )
+  return <Builder {...props} shared={shared} />
+}
+
+function Builder({ language, onChangeLanguage, shared }: PageProps & {
+  shared: SharedLineup | null
 }) {
   const t = useText()
   const isOprawaPreview =
@@ -197,7 +225,10 @@ function Builder({ language, onChangeLanguage }: {
   const styleOptions = LINEUP_STYLE_OPTIONS.filter(
     (style) => style.available || isOprawaPreview,
   )
-  const [initialDraft] = useState(loadDraft)
+  const [readOnly, setReadOnly] = useState(Boolean(shared))
+  const [initialDraft] = useState(() => shared
+    ? { lineup: shared.lineup, status: 'not-saved' as const }
+    : loadDraft())
   const [history, setHistory] = useState(() => startHistory(initialDraft.lineup))
   const lineup = history.present
   const historyRef = useRef(history)
@@ -221,7 +252,7 @@ function Builder({ language, onChangeLanguage }: {
   const activeDownload = useRef<HTMLButtonElement>(null)
   const feedback = useRef<DownloadFeedback>(null)
   const [lineupStyle, setLineupStyle] = useState<LineupStyle>(() =>
-    isOprawaPreview ? 'oprawa' : loadStylePreference(),
+    shared?.style ?? (isOprawaPreview ? 'oprawa' : loadStylePreference()),
   )
   const [stylePreferenceUnavailable, setStylePreferenceUnavailable] =
     useState(false)
@@ -317,7 +348,7 @@ function Builder({ language, onChangeLanguage }: {
 
   function handleStyleChange(style: LineupStyle) {
     setLineupStyle(style)
-    if (!isSelectableLineupStyle(style)) {
+    if (shared || !isSelectableLineupStyle(style)) {
       setStylePreferenceUnavailable(false)
       return
     }
@@ -327,7 +358,7 @@ function Builder({ language, onChangeLanguage }: {
   function saveHistory(next: History) {
     historyRef.current = next
     setHistory(next)
-    setDraftStatus(saveDraft(next.present) ? 'saved' : 'unavailable')
+    if (!shared) setDraftStatus(saveDraft(next.present) ? 'saved' : 'unavailable')
   }
 
   function commitLineup(update: (current: Lineup) => Lineup, field: string | null = null) {
@@ -572,6 +603,7 @@ function Builder({ language, onChangeLanguage }: {
           )}
           <img src={fullLogo} alt="Whistleprint" />
         </picture>
+        {readOnly ? <strong className="style-preference-control">{t('Shared lineup · Read only', 'Udostępniony skład · Tylko do odczytu')}</strong> :
         <div className="style-preference-control">
           <StyleSelector options={styleOptions} value={lineupStyle} onChange={handleStyleChange} />
           {stylePreferenceUnavailable && (
@@ -583,7 +615,7 @@ function Builder({ language, onChangeLanguage }: {
               {t('Style changed for this session; it could not be saved.')}
             </span>
           )}
-        </div>
+        </div>}
         <button
           type="button"
           ref={!showNewLineupDialog ? activeDownload : null}
@@ -606,7 +638,7 @@ function Builder({ language, onChangeLanguage }: {
 
       <main className="workspace">
         <div className="pitch-column">
-          <div className="pitch-frame">
+          <div className="pitch-frame" inert={readOnly}>
             <Pitch
               ref={pitchRef}
               lineup={lineup}
@@ -659,6 +691,30 @@ function Builder({ language, onChangeLanguage }: {
           />
         )}
 
+        {readOnly ? (
+          <aside className="shared-summary">
+            <h1>{lineup.title || t('Shared lineup', 'Udostępniony skład')}</h1>
+            <p>{lineup.formation} · {styleOptions.find(option => option.id === lineupStyle)?.label}</p>
+            <p>{t('Editing a copy leaves your draft and the shared lineup unchanged.',
+              'Edycja kopii nie zmienia Twojego szkicu ani udostępnionego składu.')}</p>
+            <div className="formation-actions">
+              <button type="button" onClick={() => {
+                window.history.replaceState(null, '', location.pathname)
+                setReadOnly(false)
+              }}>{t('Edit a copy', 'Edytuj kopię')}</button>
+              <button type="button" onClick={() => location.assign(location.pathname)}>
+                {t('Return to editor', 'Wróć do edytora')}
+              </button>
+            </div>
+            {assignments.length > 0 && (
+              <details>
+                <summary>{t('Players', 'Zawodnicy')} ({assignments.length})</summary>
+                <ul>{assignments.map(({ id, role, player }) =>
+                  <li key={id}>{role} · {player.name}</li>)}</ul>
+              </details>
+            )}
+          </aside>
+        ) : (
         <aside className="editor-sidebar">
           <section className="lineup-settings" aria-labelledby="lineup-heading">
             <h1 id="lineup-heading">{t('Lineup builder')}</h1>
@@ -733,7 +789,8 @@ function Builder({ language, onChangeLanguage }: {
               >
                 {t('New lineup')}
               </button>
-              <SavedLineups lineup={lineup} style={lineupStyle} onOpen={(next, style) => {
+              <ShareLink lineup={lineup} style={lineupStyle} onDownload={() => activeDownload.current?.click()} />
+              <SavedLineups temporary={Boolean(shared)} lineup={lineup} style={lineupStyle} onOpen={(next, style) => {
                 replaceDraft(next)
                 handleStyleChange(style)
               }} />
@@ -802,7 +859,14 @@ function Builder({ language, onChangeLanguage }: {
               })}
               <p>{t('Individual colors take priority. Auto uses badge or style colors.')}</p>
             </details>
-            <p
+            {shared ? <>
+              <p className="draft-status">{t('Temporary copy. Use Saved lineups to keep it before leaving.',
+                'Kopia tymczasowa. Użyj zapisanych składów, aby ją zachować przed wyjściem.')}</p>
+              <a href={location.pathname} onClick={event => {
+                if (!window.confirm(t('Leave this temporary copy? Unsaved edits will be lost.',
+                  'Opuścić tymczasową kopię? Niezapisane zmiany zostaną utracone.'))) event.preventDefault()
+              }}>{t('Return to editor', 'Wróć do edytora')}</a>
+            </> : <p
               className={`draft-status${draftStatus === 'unavailable' || draftStatus === 'recovery-error' ? ' is-error' : ''}`}
               role={
                 draftStatus === 'unavailable' || draftStatus === 'recovery-error'
@@ -816,7 +880,7 @@ function Builder({ language, onChangeLanguage }: {
               }
             >
               {t(getDraftStatusMessage(draftStatus))}
-            </p>
+            </p>}
           </section>
 
           <p className="visually-hidden" aria-live="polite">
@@ -891,6 +955,7 @@ function Builder({ language, onChangeLanguage }: {
             )}
           </section>
         </aside>
+        )}
       </main>
       {pasting && (
         <PasteLineup
@@ -916,7 +981,8 @@ function Builder({ language, onChangeLanguage }: {
       >
         <h2 id="new-lineup-dialog-title">{t('Start a new lineup?')}</h2>
         <p id="new-lineup-dialog-description">
-          {t('This will clear your current lineup from this tab and replace any draft saved on this device. Download a PNG first if you want to keep a copy.')}
+          {shared ? t('This clears the temporary copy only.', 'Wyczyścisz tylko tymczasową kopię.') :
+            t('This will clear your current lineup from this tab and replace any draft saved on this device. Download a PNG first if you want to keep a copy.')}
         </p>
         {isExporting && showNewLineupDialog && (
           <span className="visually-hidden" role="status">{t('Preparing PNG')}</span>
