@@ -59,6 +59,7 @@ import {
   type LineupStyle,
   type LineupStyleIcon,
 } from './lineup/stylePreference'
+import { SavedLineups } from './SavedLineups'
 import { OPRAWA_ASSETS, UNIWER_ASSETS, WALASZKOWANE, sackIcon } from './lineup/styleAssets'
 import shirtIcon from './assets/icons/shirt.svg'
 import flagIcon from './assets/icons/flag.svg'
@@ -349,7 +350,7 @@ function Builder({ language, onChangeLanguage }: {
 
   const handleHistoryKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing || event.altKey ||
-        !(event.ctrlKey || event.metaKey) || pasting || showNewLineupDialog) return
+        !(event.ctrlKey || event.metaKey) || pasting || document.querySelector('dialog[open]')) return
     const target = event.target
     if (target instanceof HTMLElement &&
         (target.isContentEditable || target.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=color])'))) return
@@ -517,13 +518,17 @@ function Builder({ language, onChangeLanguage }: {
     startNewLineup()
   }
 
-  function startNewLineup() {
+  function replaceDraft(next: Lineup) {
     editingField.current = null
-    saveHistory(startHistory(createEmptyLineup()))
+    saveHistory(startHistory(next))
     setSelectedSlotId(null)
     setAnnouncement([''])
     feedback.current?.clear()
     selectionToRestore.current = null
+  }
+
+  function startNewLineup() {
+    replaceDraft(createEmptyLineup())
     setShowNewLineupDialog(false)
   }
 
@@ -728,6 +733,10 @@ function Builder({ language, onChangeLanguage }: {
               >
                 {t('New lineup')}
               </button>
+              <SavedLineups lineup={lineup} style={lineupStyle} onOpen={(next, style) => {
+                replaceDraft(next)
+                handleStyleChange(style)
+              }} />
               <select className="language-select" aria-label={t('Language')} value={language}
                 onChange={(event) => onChangeLanguage(event.target.value === 'pl' ? 'pl' : 'en')}>
                 <option value="en" lang="en">English</option>

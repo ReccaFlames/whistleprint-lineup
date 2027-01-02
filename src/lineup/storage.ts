@@ -45,22 +45,35 @@ export function loadDraft(): DraftLoadResult {
     return { lineup: createEmptyLineup(), status: 'recovery-error' }
   }
 
-  const lineup = parseDraft(parsed)
+  const lineup = parseDraft(parsed, readImages())
   return lineup
     ? { lineup, status: 'restored' }
     : { lineup: createEmptyLineup(), status: 'recovery-error' }
 }
 
+function readImages(): unknown {
+  try {
+    return JSON.parse(window.localStorage.getItem(IMAGES_KEY) ?? '{}')
+  } catch {
+    // A missing image cache should not prevent recovery of player details.
+  }
+}
+
+export function snapshot(lineup: Lineup) {
+  // Keep thumbnails out of the draft and discard images removed from this XI.
+  const images: Record<string, string> = Object.create(null)
+  for (const player of Object.values(lineup.players)) {
+    if (typeof player.marker === 'object') images[player.id] = player.marker.src
+  }
+  const draft = JSON.stringify({ version: DRAFT_VERSION, lineup }, (key, value) =>
+    key === 'marker' && typeof value === 'object' ? 'photo' : value,
+  )
+  return { draft, images }
+}
+
 export function saveDraft(lineup: Lineup): boolean {
   try {
-    // Keep thumbnails out of the draft and discard images removed from this XI.
-    const images: Record<string, string> = Object.create(null)
-    for (const player of Object.values(lineup.players)) {
-      if (typeof player.marker === 'object') images[player.id] = player.marker.src
-    }
-    const draft = JSON.stringify({ version: DRAFT_VERSION, lineup }, (key, value) =>
-      key === 'marker' && typeof value === 'object' ? 'photo' : value,
-    )
+    const { images, draft } = snapshot(lineup)
     const storage = window.localStorage
     if (Object.keys(images).length) storage.setItem(IMAGES_KEY, JSON.stringify(images))
     else if (storage.getItem(IMAGES_KEY)) storage.removeItem(IMAGES_KEY)
@@ -71,7 +84,7 @@ export function saveDraft(lineup: Lineup): boolean {
   }
 }
 
-function parseDraft(value: unknown): Lineup | null {
+export function parseDraft(value: unknown, images: unknown): Lineup | null {
   if (
     !isRecord(value) ||
     !hasOnlyKeys(value, ['version', 'lineup']) ||
@@ -88,7 +101,7 @@ function parseDraft(value: unknown): Lineup | null {
     return null
   }
 
-  const players = parsePlayers(value.lineup.players, value.version)
+  const players = parsePlayers(value.lineup.players, value.version, images)
   const positions = parsePositions(value.lineup.positions)
   if (!players || !positions) return null
 
@@ -136,18 +149,12 @@ function parseDraft(value: unknown): Lineup | null {
 function parsePlayers(
   value: unknown,
   version: 1 | 2,
+  images: unknown,
 ): Partial<Record<SlotId, Player>> | null {
   if (!isRecord(value)) return null
 
   const players: Partial<Record<SlotId, Player>> = {}
   const playerIds = new Set<string>()
-  let images: unknown
-  try {
-    images = JSON.parse(window.localStorage.getItem(IMAGES_KEY) ?? '{}')
-  } catch {
-    // A missing image cache should not prevent recovery of player details.
-  }
-
   for (const [slotId, playerValue] of Object.entries(value)) {
     if (
       !isSlotId(slotId) ||
