@@ -2244,7 +2244,7 @@
   opacity: 0;
 }
 
-.save-library {
+:is(.share-link, .save-library) {
   width: min(540px, calc(100vw - 24px));
   padding: 18px;
   background: var(--page);
@@ -2254,7 +2254,7 @@
   overflow-wrap: anywhere;
 }
 
-.save-library::backdrop { background: rgb(0 0 0 / 58%); }
+:is(.share-link, .save-library)::backdrop { background: rgb(0 0 0 / 58%); }
 .save-library :is(header, form, article > div) {
   display: flex;
   align-items: center;
@@ -2263,8 +2263,8 @@
 }
 
 .save-library header { justify-content: space-between; }
-.save-library h2 { margin: 0; font-size: 20px; }
-.save-library input {
+:is(.share-link, .save-library) h2 { margin: 0; font-size: 20px; }
+:is(.share-link, .save-library) input {
   flex: 1 1 140px;
   min-width: 0;
   padding: 10px;
@@ -2282,5 +2282,15 @@
 }
 
 .save-library small { display: block; margin-top: 4px; }
-.save-library p { font-size: 14px; line-height: 1.5; }
-.save-library [role="alert"] { color: var(--accent-text); }
+:is(.share-link, .save-library) p { font-size: 14px; line-height: 1.5; }
+:is(.share-link, .save-library) [role="alert"] { color: var(--accent-text); }
+
+.shared-summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shared-summary h1 { margin: 0; }
+.shared-summary summary { margin-top: 16px; cursor: pointer; }
+.shared-summary ul { padding-inline-start: 20px; line-height: 1.65; }
+.share-link button { margin: 0 6px 6px 0; }
