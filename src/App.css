@@ -2243,3 +2243,44 @@
 .pitch--walaszkowane .pitch-marker.is-drop-target:not(:focus-visible) .marker-focus {
   opacity: 0;
 }
+
+.save-library {
+  width: min(540px, calc(100vw - 24px));
+  padding: 18px;
+  background: var(--page);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.save-library::backdrop { background: rgb(0 0 0 / 58%); }
+.save-library :is(header, form, article > div) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.save-library header { justify-content: space-between; }
+.save-library h2 { margin: 0; font-size: 20px; }
+.save-library input {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+}
+
+.save-library article {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.save-library small { display: block; margin-top: 4px; }
+.save-library p { font-size: 14px; line-height: 1.5; }
+.save-library [role="alert"] { color: var(--accent-text); }

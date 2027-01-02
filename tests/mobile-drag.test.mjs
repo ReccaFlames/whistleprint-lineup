@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module'
 import test from 'node:test'
 import { createServer } from 'vite'
+import { checkSaves } from './saves.mjs'
 import { checkMobileDrag } from './mobile-drag.mjs'
 import { checkStyleSelector } from './style-selector.mjs'
 import { checkDownloadNotices, checkPendingDownload } from './download-notices.mjs'
@@ -37,6 +38,14 @@ test('team roles, language switching, copy and share, player entry, PNG download
     executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
   })
   t.after(() => browser.close())
+  for (const touch of [false, true]) {
+    const savesPage = await browser.newPage({
+      viewport: touch ? { width: 360, height: 800 } : { width: 1366, height: 920 },
+      isMobile: touch, hasTouch: touch,
+    })
+    await checkSaves(savesPage, server.resolvedUrls.local[0], touch)
+    await savesPage.close()
+  }
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,
