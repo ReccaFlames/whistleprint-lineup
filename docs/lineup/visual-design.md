@@ -15,8 +15,8 @@ Use the original fingerprint whistle and vector wordmark. Keep the field dominan
 | Rules | #D3C9B6 | #3A4D44 |
 | Field outlines | #8A968F | #C9CDC4 |
 | Whistle | #D73F23 | #D73F23 |
-| Download and selection | #FF5C35 | #FF5C35 |
-| Text on orange | #12221C | #12221C |
+| Download and selection | #E94122 | #E94122 |
+| Text on orange | #101113 | #101113 |
 | Accent text | #B5321A | #FF7A59 |
 
 Use the supplied variable Inter family with the system fallbacks from [style.css](brand/style.css). Use weight 800 and –0.025 em tracking for headings, tightening the main title to –0.035 em. Labels and buttons use 700. Use 16–18 px input text, 14–16 px labels and at least 44 px interactive targets. Give fields a 1.5 px border, controls 4 px corners and the desktop pitch 6 px corners. Use the site's 3 px orange focus outline with a 2 px offset. The active badge segment and next button use ink for the background and the page colour for text.
@@ -38,7 +38,7 @@ The right half of the mobile image shows a modal bottom sheet over the pitch. It
 ## Drawing the field
 
 - Use a top-down pitch. Layer vector touchlines, the halfway line, centre circle, boxes, goals and corners over the [striped texture](artwork/pitch.png). Use #F6F1E7 at 75% opacity for lines. The keeper starts at the bottom.
-- The outfield shirts use #FFFCF2, the keeper #FFD34A and the selected shirt #FF5C35. Use #12221C for nameplates and shirt numbers with #FFFCF2 for names.
+- The outfield shirts use #FFFCF2, the keeper #FFD34A and the selected shirt #E94122. Use #12221C for nameplates and shirt numbers with #FFFCF2 for names.
 - Keep each empty slot legible as a dashed circle with a plus and a short role. A filled marker uses a simple shirt outline with collar and sleeve detail, a centred optional number and a dark nameplate below.
 - Show at most one small flag or crest before the name. Preserve each badge's proportions. Keep names readable on four-player rows. Reduce the display size slightly before using an ellipsis. Keep full names in the editor, accessible text and saved draft.
 - For the selected state, use an orange shirt and outlined nameplate. Restore normal shirt colours for the graphic, even if a player is selected when download starts.

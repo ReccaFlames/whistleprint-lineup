@@ -725,7 +725,7 @@ function createExportSvg(
         cx: formationStart - 24,
         cy: 51,
         r: 10,
-        fill: '#ff5c35',
+        fill: '#e94122',
       })
       svg.append(formationDot)
     }

@@ -11,6 +11,11 @@ export async function checkStyleSelector(page, url) {
     assert.match(arrow[1], /12px/)
     assert.ok(arrow[2] >= 32)
   }
+  const downloadColor = () => page.locator('.download-button').evaluate(
+    button => getComputedStyle(button).backgroundColor,
+  )
+  const orange = 'rgb(233, 65, 34)'
+  assert.equal(await downloadColor(), orange)
   const trigger = page.getByRole('button', { name: /^Lineup style/ })
   const menu = page.getByRole('menu')
   const shell = page.locator('.app-shell')
@@ -32,5 +37,10 @@ export async function checkStyleSelector(page, url) {
   await page.getByRole('menuitemradio', { name: 'Oprawa' }).tap()
   await page.reload()
   assert.equal(await shell.getAttribute('data-style'), 'oprawa')
+  assert.equal(await downloadColor(), orange)
+  await trigger.tap()
+  const selected = page.getByRole('menuitemradio', { checked: true })
+  assert.equal(await selected.evaluate(button => getComputedStyle(button).backgroundColor), orange)
+  await page.keyboard.press('Escape')
   await page.evaluate(() => localStorage.removeItem('whistleprint.lineup.style.v1'))
 }

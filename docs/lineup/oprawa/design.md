@@ -61,7 +61,7 @@ Convert pointer coordinates before calculating the existing grab offset. Keep th
 
 ## Style and export details
 
-Use stand red `#E8341E`, pennant red `#D42C1A`, keeper gold `#E7B45A`, cream `#F6E8CC`, charcoal `#101113` and selection red `#FF5034`. Keep focus visible in addition to colour. Keep the mobile editor reachable with the software keyboard open. Avoid applying Professional image filters to the new artwork.
+Use stand red `#E8341E`, pennant red `#D42C1A`, keeper gold `#E7B45A`, cream `#F6E8CC`, charcoal `#101113` and selection red `#E94122`. Keep focus visible in addition to colour. Keep the mobile editor reachable with the software keyboard open. Avoid applying Professional image filters to the new artwork.
 
 In `pngExport.ts`, preserve the current download, cloning, local image resolution and error flow. Handle Oprawa before generic shirt substitution. Clean the selected plate and custom corner marks. Preserve the committed position during an in-progress drag. Ensure the detached export SVG has the right style, font metrics and embedded assets even if the user switches style during download.
 
